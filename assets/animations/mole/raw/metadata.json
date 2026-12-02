@@ -1,0 +1,60 @@
+{
+  "group_id": "0211741a-052a-4dcc-894f-58c0a154e889",
+  "states": [
+    {
+      "character": {
+        "id": "89ac3f12-dc18-4715-b668-455fd7fa23e5",
+        "name": "Idle",
+        "prompt": "European mole animal (Talpa): long low tube-shaped black velvet body, NO visible ears, long pointed pink nose/snout sticking forward, tiny eyes hidden in fur, huge wide pink spade-like front digging claws turned outward, very short legs, short stubby tail. Cute simple cartoon, clear silhouette.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "cat",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-11-13T16:17:38.016547+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "shake": {
+            "west": [
+              "Idle/animations/shake/west/frame_000.png",
+              "Idle/animations/shake/west/frame_001.png",
+              "Idle/animations/shake/west/frame_002.png",
+              "Idle/animations/shake/west/frame_003.png",
+              "Idle/animations/shake/west/frame_004.png",
+              "Idle/animations/shake/west/frame_005.png",
+              "Idle/animations/shake/west/frame_006.png",
+              "Idle/animations/shake/west/frame_007.png",
+              "Idle/animations/shake/west/frame_008.png"
+            ]
+          },
+          "walk": {
+            "west": [
+              "Idle/animations/walk/west/frame_000.png",
+              "Idle/animations/walk/west/frame_001.png",
+              "Idle/animations/walk/west/frame_002.png",
+              "Idle/animations/walk/west/frame_003.png",
+              "Idle/animations/walk/west/frame_004.png",
+              "Idle/animations/walk/west/frame_005.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-13T16:20:57.823961"
+}

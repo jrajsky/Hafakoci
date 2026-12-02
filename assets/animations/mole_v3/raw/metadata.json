@@ -1,0 +1,73 @@
+{
+  "group_id": "13a9388d-12c0-4fb4-ae33-87f095ec614e",
+  "states": [
+    {
+      "character": {
+        "id": "34b13ef4-c914-4ebd-b266-5ecfded00970",
+        "name": "Idle",
+        "prompt": "cute European mole, side view: white body with clean black outline, long low tube-shaped body, NO ears, long pointed snout with small black nose tip, one black dot eye, huge wide spade-like front digging claws with outlined fingers, very short legs, short stubby tail. Simple readable 1-bit pixel art for a tiny monochrome screen.",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "cat",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-11-13T19:05:13.474520+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "shake": {
+            "west": [
+              "Idle/animations/shake/west/frame_000.png",
+              "Idle/animations/shake/west/frame_001.png",
+              "Idle/animations/shake/west/frame_002.png",
+              "Idle/animations/shake/west/frame_003.png",
+              "Idle/animations/shake/west/frame_004.png",
+              "Idle/animations/shake/west/frame_005.png",
+              "Idle/animations/shake/west/frame_006.png",
+              "Idle/animations/shake/west/frame_007.png",
+              "Idle/animations/shake/west/frame_008.png"
+            ]
+          },
+          "walk": {
+            "west": [
+              "Idle/animations/walk/west/frame_000.png",
+              "Idle/animations/walk/west/frame_001.png",
+              "Idle/animations/walk/west/frame_002.png",
+              "Idle/animations/walk/west/frame_003.png",
+              "Idle/animations/walk/west/frame_004.png",
+              "Idle/animations/walk/west/frame_005.png"
+            ]
+          },
+          "walk2": {
+            "west": [
+              "Idle/animations/walk2/west/frame_000.png",
+              "Idle/animations/walk2/west/frame_001.png",
+              "Idle/animations/walk2/west/frame_002.png",
+              "Idle/animations/walk2/west/frame_003.png",
+              "Idle/animations/walk2/west/frame_004.png",
+              "Idle/animations/walk2/west/frame_005.png",
+              "Idle/animations/walk2/west/frame_006.png",
+              "Idle/animations/walk2/west/frame_007.png",
+              "Idle/animations/walk2/west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-13T19:11:56.292551"
+}

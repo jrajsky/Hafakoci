@@ -1,0 +1,16 @@
+w0 = orig0
+w1 = wb_t0_1.2
+w2 = orig1
+w3 = wb_t1_2.3
+w4 = orig2
+w5 = wb_t2_3.1
+w6 = orig3
+w7 = wb_t3_4.2
+w8 = orig4
+w9 = wb_t4_5.1
+w10 = orig5
+w11 = wb_t5_6.3
+w12 = orig6
+w13 = wb_t6_7.3
+w14 = orig7
+w15 = wb_t7_0.1

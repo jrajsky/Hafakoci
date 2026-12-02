@@ -1,0 +1,50 @@
+{
+  "group_id": "4b5124c8-151c-446f-965c-b20572495029",
+  "states": [
+    {
+      "character": {
+        "id": "71ebd100-4347-4e9a-9887-b8a19b051946",
+        "name": "Idle",
+        "prompt": "small white terrier dog, side view: white body with clean black outline, head and folded ear like the concept image (rounded head, ear folded forward, black dot eye, black nose), slim body, long thin straight legs, tail up. Readable 1-bit pixel art for a tiny monochrome screen.",
+        "size": {
+          "width": 32,
+          "height": 32
+        },
+        "template_id": "dog",
+        "directions": 8,
+        "view": "side",
+        "created_at": "2026-11-13T20:04:22.713909+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "walk2": {
+            "west": [
+              "Idle/animations/walk2/west/frame_000.png",
+              "Idle/animations/walk2/west/frame_001.png",
+              "Idle/animations/walk2/west/frame_002.png",
+              "Idle/animations/walk2/west/frame_003.png",
+              "Idle/animations/walk2/west/frame_004.png",
+              "Idle/animations/walk2/west/frame_005.png",
+              "Idle/animations/walk2/west/frame_006.png",
+              "Idle/animations/walk2/west/frame_007.png",
+              "Idle/animations/walk2/west/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-11-13T20:08:01.546453"
+}

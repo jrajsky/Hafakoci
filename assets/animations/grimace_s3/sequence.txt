@@ -1,0 +1,1 @@
+frames 0-9 = main clip job 50a30c64-7eed-4e0b-8a49-cee8910481dd; frames 10-13 = closing clip frames 0-3 of job 23d5b8f7-9541-4d97-8bb4-2e6b5c999cd4 (frames 4-5 dropped: mouth re-opened)

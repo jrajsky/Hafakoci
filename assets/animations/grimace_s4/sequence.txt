@@ -1,0 +1,1 @@
+frames 0-9 = main clip job 3e4bb2d4-6fb9-4dc3-bf10-4112a3b1f2e8; frames 10-14 = closing clip job e2a9bdce-793b-4b19-b8ac-b3b50dedcd9e frames 0-4
