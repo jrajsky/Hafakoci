@@ -493,7 +493,7 @@ void frame() {
     progAdjust(GM_ROAD, bonks <= 1 ? 1 : bonks >= 5 ? -1 : 0);
     phase = PH_FINRUN; phaseStart = now0; stumbleUntil = 0; finRunDist = 0;
     soundPlay(SND_WIN);
-    r3ClearAhead(road, FIN_GATE_AHEAD + 6);                              // no obstacles any more up to the finish
+    r3ClearAhead(road, 90, now0);                                        // no more obstacles / letters: everything in view sinks into the road
     opts.gateSeg = r3SegAhead(road, FIN_GATE_AHEAD); opts.gateStyle = 1;
     Serial.printf("FINISH: bonks=%d\n", bonks);
   }

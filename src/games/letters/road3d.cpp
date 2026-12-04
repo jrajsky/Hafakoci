@@ -46,7 +46,8 @@ struct Seg {
   uint8_t row;       // 0 no row, 1 letter in the left lane, 2 in the right lane
   uint8_t obst;      // 0 nothing, 1 wall across the whole road, 2 short wall in the left lane, 3 in the right lane
   uint8_t fence;     // bit 0 = fence on the left, bit 1 = fence on the right (3D lines along the road)
-  uint8_t bone;      // bone to collect: 0 nothing, 1 in the left lane, 2 in the right lane (bit 7 = already missed / collected, collected is not drawn)
+  uint8_t bone;      // bone to collect: 0 nothing, 1 in the left lane, 2 in the right lane (bit 7 = collected = not drawn, bit 6 = missed = still drawn)
+  uint8_t sinkK;     // finish straight: 0 normal; k+1 = the wall / letter / bone sinks into the road (k = segments ahead of the dog at the start = delay), no logic any more
 };
 
 Seg g_seg[MAX_SEGS];
@@ -55,6 +56,9 @@ int32_t g_lastY = 0;
 uint32_t g_rng = 12345;
 uint32_t g_seed = 1;
 int g_last = 0;
+uint32_t g_sinkMs = 0;                         // start of the sinking wave (r3ClearAhead)
+constexpr int SINK_DELAY_MS = 8;               // the wave starts at the dog and moves forward this many ms per segment
+constexpr int SINK_MS = 160, SINK_MS_SEG = 6;  // sinking time of one object: near ones fast (the dog is about to reach them), far ones slower
 
 uint32_t rnd() { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 17; g_rng ^= g_rng << 5; return g_rng; }
 
@@ -80,7 +84,7 @@ void addSection(int enter, int hold, int leave, int curveQ4, int dy) {
     s.curve = (int16_t)c;
     s.y = (int16_t)smooth(y0, y1, (i << 16) / total);
     for (int k = 0; k < 4; k++) s.kind[k] = s.off[k] = 0;
-    s.letter = s.vis = s.row = s.obst = s.fence = s.bone = 0;
+    s.letter = s.vis = s.row = s.obst = s.fence = s.bone = s.sinkK = 0;
   }
   g_lastY = y1;
 }
@@ -578,7 +582,7 @@ void drawFence(int i, int camSeg, int side) {            // fence: two rails and
 void drawObjs(int i, int camSeg, const R3View& v) {
   const Seg& sg = g_seg[i % g_n];
   bool gate = v.gateSeg == i;
-  if (!gate && !sg.fence && !sg.vis && !sg.obst && !(sg.kind[0] | sg.kind[1] | sg.kind[2] | sg.kind[3])) return;
+  if (!gate && !sg.fence && !sg.vis && !sg.obst && !(sg.bone & 3) && !(sg.kind[0] | sg.kind[1] | sg.kind[2] | sg.kind[3])) return;
   int32_t sQ4 = i * R3_POS_SEG;
   int cxRoad, yb; int32_t inv;
   uint8_t* buf = g_out;
@@ -613,19 +617,33 @@ void drawObjs(int i, int camSeg, const R3View& v) {
     drawSpriteSmooth(buf, ROAD_KINDS[kind - 1].tbl, dh, cx, y, cl);
   }
   if (gate) drawGate(buf, cxRoad, yb, inv, cl, v.gateStyle == 1);
-  if (sg.obst == 1) drawWall(buf, cxRoad, yb, inv, cl, ROAD_W * 92 / 100);
-  else if (sg.obst >= 2) { int cx; if (laneAnchor(sg.obst == 2 ? -1 : 1, cx)) drawWall(buf, cx, yb, inv, cl, ROAD_W * 40 / 100); }
-  if (sg.bone == 1 || sg.bone == 2) {
+  // finish straight: the objects sink into the road (accelerating), whatever is below the road surface is not drawn
+  int sinkT = 0, oc = cl;                                              // sinkT 0..256 = progress
+  if (sg.sinkK) {
+    int k = sg.sinkK - 1;
+    int el = (int)(v.ms - g_sinkMs) - k * SINK_DELAY_MS;
+    if (el > 0) { int dur = SINK_MS + k * SINK_MS_SEG; sinkT = el >= dur ? 256 : el * 256 / dur; sinkT = sinkT * sinkT >> 8; }
+    if (sinkT >= 256) return;
+    int g = yb + (sinkT ? 1 : 3);                                      // before it starts the wall keeps its shadow (2 rows below the base)
+    oc = g < cl ? g : cl;
+  }
+  auto down = [&](int fullH) { return (fullH + 2) * sinkT >> 8; };      // how far the object of height fullH px has sunk
+  if (sg.obst) {
+    int dh = (int)(((int64_t)WALL_WORLD_H * FOCAL * inv) >> 30), cx = cxRoad;
+    if (sg.obst == 1) drawWall(buf, cxRoad, yb + down(dh), inv, oc, ROAD_W * 92 / 100);
+    else if (laneAnchor(sg.obst == 2 ? -1 : 1, cx)) drawWall(buf, cx, yb + down(dh), inv, oc, ROAD_W * 40 / 100);
+  }
+  if (sg.bone & 3) {                                                   // not collected (a missed one stays)
     int cx;
     int dh = (int)(((int64_t)BONE_WORLD_H * FOCAL * inv) >> 30);
     int hover = (int)(((int64_t)BONE_HOVER * FOCAL * inv) >> 30);
-    if (laneAnchor(sg.bone == 1 ? -1 : 1, cx)) drawSpriteSmooth(buf, ROAD_LETTER[BONE_GLYPH], dh, cx, yb - hover, cl);
+    if (laneAnchor((sg.bone & 3) == 1 ? -1 : 1, cx)) drawSpriteSmooth(buf, ROAD_LETTER[BONE_GLYPH], dh, cx, yb - hover + down(dh + hover), oc);
   }
   if (sg.vis) {
     int lane = (sg.vis & 0x80) ? 1 : -1, cx;
     int dh = (int)(((int64_t)LETTER_WORLD_H * FOCAL * inv) >> 30);
     int hover = (int)(((int64_t)LETTER_HOVER * FOCAL * inv) >> 30);
-    if (laneAnchor(lane, cx)) drawSpriteSmooth(buf, ROAD_LETTER[WORD_GLYPH[(sg.vis & 0x7f) - 1]], dh, cx, yb - hover, cl);
+    if (laneAnchor(lane, cx)) drawSpriteSmooth(buf, ROAD_LETTER[WORD_GLYPH[(sg.vis & 0x7f) - 1]], dh, cx, yb - hover + down(dh + hover), oc);
   }
 }
 
@@ -699,6 +717,7 @@ int r3Collect(R3State& s, bool airborne) {
     int idx = g_last % g_n;
     if (idx == 0) res |= 0x100;
     Seg& sg = g_seg[idx];
+    if (sg.sinkK) continue;                                   // sinking on the finish straight: nothing to collect or hit
     auto near = [&](int lane) { int d = s.playerX - lane * R3_LANE_C; if (d < 0) d = -d; return d < HIT_DIST; };
     if (sg.letter) {
       int goodLane = (sg.letter & 0x80) ? 1 : -1;
@@ -751,14 +770,19 @@ int r3ObstacleAhead(const R3State& s, int maxAhead, int& lane, int& ahead) {
   int base = s.pos / R3_POS_SEG;
   for (int k = 1; k < maxAhead; k++) {
     int i = (base + k) % g_n;
-    if (g_seg[i].obst) { lane = g_seg[i].obst == 3 ? 1 : -1; ahead = k - 1; return g_seg[i].obst == 1 ? 1 : 2; }
+    if (g_seg[i].obst && !g_seg[i].sinkK) { lane = g_seg[i].obst == 3 ? 1 : -1; ahead = k - 1; return g_seg[i].obst == 1 ? 1 : 2; }
   }
   return 0;
 }
 
-void r3ClearAhead(const R3State& s, int segs) {
+void r3ClearAhead(const R3State& s, int segs, uint32_t ms) {
   int base = s.pos / R3_POS_SEG;
-  for (int k = 0; k <= segs; k++) { Seg& sg = g_seg[(base + k) % g_n]; sg.obst = 0; sg.letter = 0; sg.vis = 0; sg.row = 0; sg.bone = 0; }
+  g_sinkMs = ms;
+  for (int k = 0; k <= segs; k++) {
+    Seg& sg = g_seg[(base + k) % g_n];
+    sg.letter = 0; sg.row = 0;                                // no more letters; what is visible sinks into the road (drawObjs)
+    if (sg.obst || sg.vis || (sg.bone & 3)) sg.sinkK = (uint8_t)(k + 1 < 255 ? k + 1 : 255);
+  }
 }
 
 int r3SegAhead(const R3State& s, int ahead) { return s.pos / R3_POS_SEG + ahead; }

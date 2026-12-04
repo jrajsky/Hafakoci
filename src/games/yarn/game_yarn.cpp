@@ -44,6 +44,10 @@ constexpr int   FALL_TICKS   = 9;           // fall into a hole
 constexpr int   FINISH_TICKS = 22, GOOD_TICKS = 90;
 constexpr int   THREAD_MAX   = 300;         // thread points (about 3 px apart)
 constexpr int   MAX_N        = 6;
+constexpr int   MARK_MS      = 1800;        // start marker: rings close in on the yarn ball after a new maze / a fall into a hole
+constexpr int   MARK_PERIOD  = 450;         // a new ring every this many ms
+constexpr int   MARK_LIFE    = 700;         // how long one ring takes to shrink onto the ball
+constexpr int   MARK_R       = 26;          // radius where a ring appears (px)
 
 constexpr int WALL = 4;                     // wall thickness (px), for collision and drawing
 constexpr int FLOOR_Y = 122;
@@ -69,7 +73,7 @@ float ballR = BALL_R, used, budget;           // used = distance rolled (px) = u
 float zeroX, zeroY, tiltX, tiltY;
 float calSumX, calSumY;
 int calN;
-uint32_t lastMs, lastHitMs, goodStart, dbgMs;
+uint32_t lastMs, lastHitMs, goodStart, dbgMs, markMs;
 bool dbgTilt;
 int lastResult;
 uint8_t thX[THREAD_MAX], thY[THREAD_MAX];
@@ -234,6 +238,7 @@ void resetBall() {
   thN = thHead = 0;
   gapLeft = 0;
   runLeft = random(10, 40);
+  markMs = millis();
 }
 
 // Thread length: shortest path start -> goal (BFS over cells) x BUDGET_MULT + a little extra
@@ -439,6 +444,24 @@ void drawThread() {                                        // unwound thread = d
   }
 }
 
+void drawMark(int cx, int cy) {                            // start marker: rings shrink onto the ball (black edge so they show over walls too)
+  uint32_t el = millis() - markMs;
+  if (el >= (uint32_t)MARK_MS) return;
+  int r0 = (int)lroundf(ballR) + 3;
+  for (int s = 0; s + MARK_LIFE <= MARK_MS; s += MARK_PERIOD) {   // ring started at s ms, only whole ones
+    int age = (int)el - s;
+    if (age < 0 || age >= MARK_LIFE) continue;
+    int f = age * 256 / MARK_LIFE;                           // 0 = just appeared (big), 256 = at the ball
+    f = 256 - ((256 - f) * (256 - f) >> 8);                  // slows down at the ball
+    int r = MARK_R - (MARK_R - r0) * f / 256;
+    u8g2.setDrawColor(0);
+    u8g2.drawCircle(cx, cy, r + 1);
+    if (r > 1) u8g2.drawCircle(cx, cy, r - 1);
+    u8g2.setDrawColor(1);
+    u8g2.drawCircle(cx, cy, r);
+  }
+}
+
 void drawPlay() {
   drawMaze();
   drawGoal((int)cellCx(goalCell[0]), (int)cellCy(goalCell[1]), pt);
@@ -461,6 +484,7 @@ void drawPlay() {
     int rr = (int)lroundf(ballR);
     drawBallAt((int)lroundf(px), (int)lroundf(py), max(1, rr - pt * rr / FINISH_TICKS));
   } else {
+    drawMark((int)lroundf(px), (int)lroundf(py));
     drawBallAt((int)lroundf(px), (int)lroundf(py), (int)lroundf(ballR));
   }
 }

@@ -34,7 +34,7 @@ int  r3WordLen();
 void r3Spawn(const R3State& s, uint8_t filledMask);         // called every frame: assign letters to the rows in view
 int  r3ObstacleAhead(const R3State& s, int maxAhead, int& lane, int& ahead);   // 0 nothing, 1 long wall, 2 short (lane -1/+1)
 int  r3NextLetterLane(const R3State& s);                    // -1 left, +1 right, 0 none
-void r3ClearAhead(const R3State& s, int segs);
+void r3ClearAhead(const R3State& s, int segs, uint32_t ms);   // finish: no more letters / obstacles; the visible ones sink into the road from ms on (ms as R3View.ms)
 int  r3SegAhead(const R3State& s, int ahead);               // ABSOLUTE number of the segment `ahead` in front of the dog
 const char* r3Word();
 int  r3TrackSegs();
