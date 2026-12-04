@@ -66,9 +66,17 @@ void endGame() {                             // once after the game ends: result
   Serial.printf("Pinball: end, %s, stars %d\n", pinball::won() ? "win" : "out of balls", s);
 }
 
-void newGame() {
-  pinball::init(progLevel(GM_PINBALL), micros());
+int lastTable = -1;                          // the previous game's table: the next game picks another one
+
+void newGame(int table = -1) {
+  if (table < 0) {
+    table = (int)(micros() % pinball::N_TABLES);
+    if (table == lastTable) table = (table + 1 + (int)(micros() >> 4) % (pinball::N_TABLES - 1)) % pinball::N_TABLES;
+  }
+  lastTable = table;
+  pinball::init(progLevel(GM_PINBALL), micros(), table);
   ended = false; good = false; lastResult = 0;
+  Serial.printf("Pinball: level %d, table %d\n", progLevel(GM_PINBALL), table);
 }
 
 // Reward after a win: the shared celebration (celebrate.cpp), the dog gnaws the won bone in it
@@ -106,6 +114,7 @@ bool pinballTick(uint8_t) {
     if (c == 'g') pinball::debugEnd(true);
     else if (c == 'b') pinball::debugEnd(false);
     else if (c == 'n') newGame();
+    else if (c == 'm') newGame((pinball::table() + 1) % pinball::N_TABLES);   // next table
     else if (c == 't') Serial.printf("Pinball: tilt %.2f zero %.2f, ball (%.0f, %.0f), bones %d, balls %d\n", txF, tx0, pinball::ballX(), pinball::ballY(), pinball::bonesLeft(), pinball::ballsLeft());
   }
 
