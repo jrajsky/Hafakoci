@@ -11,13 +11,24 @@
 #include "games/game_prog.h"
 #include "core/sound.h"
 #include "room/gfx.h"
+#include "room/celebrate.h"
 #include "sprites/ui/pl_gameicons.h"
 #include "sprites/cat/cat_hello.h"
 #include "games/tower/cat_toss_v3b.h"
-#include "sprites/cat/cat_yarn_v2.h"
+#include "games/tower/cat_tower_down.h"
+#include "games/tower/cat_tower_tail.h"
+#include "games/tower/cat_tower_whiskers.h"
+#include "games/tower/cat_tower_look.h"
+#include "games/tower/cat_tower_rock.h"
+#include "games/tower/cat_tower_tap.h"
+#include "games/tower/cat_tower_yawn.h"
+#include "games/tower/cat_tower_lick.h"
+#include "games/tower/cat_tower_clap.h"
+#include "games/tower/cat_tower_ears.h"
+#include "games/tower/cat_tower_hips.h"
+#include "games/tower/cat_tower_shoulders.h"
 #include "sprites/dog/dog_idle.h"
 #include "games/tower/dog_toss.h"
-#include "sprites/dog/dog_bone.h"
 
 namespace {
 
@@ -62,8 +73,7 @@ constexpr float STEP        = 1.0f / 45.0f;
 constexpr int   MAX_STEPS   = 2;             // physics steps per frame at most
 constexpr float REST_V      = 0.3f, REST_W = 0.3f;    // below what speed the book is "at rest"
 constexpr float WIN_REST_S  = 1.8f;          // the tower must stand this long at the shelf level (the countdown shows it)
-constexpr int   COUNT_DOTS  = 12;            // dots in the countdown circle
-constexpr int   GOOD_MS     = 4200;
+constexpr int   FUSE_TICKS  = 6;             // countdown ticks while the goal line fills (rising pitch)
 constexpr uint8_t KIND_STATIC = 255;         // stool and shelf (do not draw as a book)
 
 struct Shape { float w, h; };
@@ -82,6 +92,33 @@ float swayT, bookT, nextIn;                  // sway time, time since the book w
 Who who;
 float restFor;                               // how long the tower has been at rest above the line
 uint32_t lastMs, goodStart, dbgMs;
+
+// The cat between the tosses (2026-12-04; before she froze with her paws up): after the toss she lowers her paws
+// (CATTDOWN), then stands (rest = frame 0 of the idle clips) and now and then plays a calm idle clip picked at random.
+// All the idle clips start and end in the same standing pose (Pixellab, start and end pinned), frame 0 = that pose.
+enum CatAct : uint8_t { CA_TOSS, CA_DOWN, CA_REST, CA_IDLE, CA_BACK };   // CA_BACK = an idle clip runs back to the rest pose fast (the next book is waiting)
+struct CatClip { const unsigned char* bits; uint8_t w, h, cx; uint16_t ms; };
+constexpr int CAT_IDLE_FRAMES = 12;          // every idle clip: frame 0 = rest pose, 1..11 the move (frame 12 of the source = frame 0 again)
+const CatClip CAT_IDLES[] = {
+  {CATTTAIL_bits, CATTTAIL_W, CATTTAIL_H, CATTTAIL_CX, 120},      // the tail sways
+  {CATTWHISK_bits, CATTWHISK_W, CATTWHISK_H, CATTWHISK_CX, 110},  // smooths her whiskers
+  {CATTLOOK_bits, CATTLOOK_W, CATTLOOK_H, CATTLOOK_CX, 120},      // looks up (at the book), the tail curls
+  {CATTROCK_bits, CATTROCK_W, CATTROCK_H, CATTROCK_CX, 110},      // paws clasped, rocks a little
+  {CATTTAP_bits, CATTTAP_W, CATTTAP_H, CATTTAP_CX, 110},          // taps her foot
+  {CATTYAWN_bits, CATTYAWN_W, CATTYAWN_H, CATTYAWN_CX, 110},      // yawns behind her paw
+  {CATTLICK_bits, CATTLICK_W, CATTLICK_H, CATTLICK_CX, 110},      // licks her paw
+  {CATTCLAP_bits, CATTCLAP_W, CATTCLAP_H, CATTCLAP_CX, 110},      // claps softly
+  {CATTEARS_bits, CATTEARS_W, CATTEARS_H, CATTEARS_CX, 120},      // tilts her head, ears twitch (the quietest)
+  {CATTHIPS_bits, CATTHIPS_W, CATTHIPS_H, CATTHIPS_CX, 110},      // paws on hips, nods
+  {CATTSHRUG_bits, CATTSHRUG_W, CATTSHRUG_H, CATTSHRUG_CX, 110},  // shrugs and shakes her paws loose
+};
+constexpr int N_CAT_IDLES = sizeof(CAT_IDLES) / sizeof(CAT_IDLES[0]);
+constexpr int CAT_DOWN_MS = 100, CAT_BACK_MS = 45;
+constexpr int CAT_REST_MIN_MS = 1500, CAT_REST_MAX_MS = 4500;
+constexpr int CAT_BODY_X = CATTOSS3B_W - 1 - CATTOSS3B_CX;      // screen x of her body centre (the toss is drawn mirrored at x = 0)
+CatAct catAct;
+int catClip = -1, catFrame;
+uint32_t catT, catRest;                       // ms in the current act, rest length
 float accum;
 bool autoDrop;
 int dbgSteps;
@@ -205,6 +242,60 @@ void drawItem(int cx, int baseY) {            // what lies on the shelf: bone (f
   u8g2.drawLine(cx + 5, baseY - 2, cx + 9, baseY + 1);                // thread
 }
 
+void catDraw(const unsigned char* bits, int w, int h, int cx, int frame) {   // mirrored like the toss, body centre at CAT_BODY_X, feet on the floor
+  gfxSprite(bits, w, h, frame, CAT_BODY_X - (w - 1 - cx), FLOOR_Y - h + 1, true);
+}
+
+void catStep(uint32_t dms) {
+  if (heldShape >= 0 && bookT * 1000.0f < CATTOSS3B_FRAMES * TOSS_MS) { catAct = CA_TOSS; catT = 0; return; }   // a new book in her paws
+  catT += dms;
+  switch (catAct) {
+    case CA_TOSS: catAct = CA_DOWN; catT = 0; catFrame = 0; break;
+    case CA_DOWN:
+      catFrame = catT / CAT_DOWN_MS;
+      if (catFrame >= CATTDOWN_FRAMES) { catAct = CA_REST; catT = 0; catRest = random(CAT_REST_MIN_MS, CAT_REST_MAX_MS); }
+      break;
+    case CA_REST:
+      if (catT >= catRest && heldShape >= 0) {             // only while a book sways (after a drop the next one comes in 0.5 s)
+        int c = catClip < 0 ? random(N_CAT_IDLES) : random(N_CAT_IDLES - 1);
+        if (catClip >= 0 && c >= catClip) c++;            // never the same clip twice in a row
+        catClip = c;
+        catAct = CA_IDLE; catT = 0; catFrame = 1;
+      }
+      break;
+    case CA_IDLE:
+      if (heldShape < 0) { catAct = CA_BACK; catT = 0; break; }   // book dropped: hurry back to the rest pose
+      catFrame = 1 + catT / CAT_IDLES[catClip].ms;
+      if (catFrame >= CAT_IDLE_FRAMES) { catAct = CA_REST; catT = 0; catRest = random(CAT_REST_MIN_MS, CAT_REST_MAX_MS); }
+      break;
+    case CA_BACK:
+      if (catT >= CAT_BACK_MS) { catT = 0; if (--catFrame <= 0) { catAct = CA_REST; catRest = random(CAT_REST_MIN_MS, CAT_REST_MAX_MS); } }
+      break;
+  }
+}
+
+// Goal line: where a book's top edge must reach (the win test in towerStands()); a still, sparse dotted line
+// (user 2026-12-04: the marching dots were too busy), drawn only where no book lies (books are outlines, the line
+// must not show through them); while the tower stands high enough it fills from the stool to the shelf like a fuse
+// (the win countdown, WIN_REST_S), solid
+constexpr int GOAL_DOT = 6;                  // dot spacing of the idle line
+bool inBook(int px, int py) {
+  for (int i = 0; i < world.nBody; i++) {
+    const phys::Body& b = world.body[i];
+    if (!b.alive || b.kind == KIND_STATIC) continue;
+    float dx = px / PX - b.pos.x, dy = py / PX - b.pos.y, c = cosf(b.rot), s = sinf(b.rot);
+    if (fabsf(c * dx + s * dy) <= b.size.x * 0.5f + 0.1f && fabsf(-s * dx + c * dy) <= b.size.y * 0.5f + 0.1f) return true;
+  }
+  return false;
+}
+void drawGoalLine(int x0, int x1, int y) {
+  int fill = x0 - 1 + (int)((x1 - x0 + 1) * min(restFor / WIN_REST_S, 1.0f));
+  for (int x = x1; x >= x0; x--)                // dots anchored at the shelf end
+    if (((x1 - x) % (x <= fill ? 1 : GOAL_DOT)) == 0 && !inBook(x, y)) u8g2.drawPixel(x, y);
+}
+
+bool catBusy() { return who == W_CAT && (catAct == CA_DOWN || catAct == CA_IDLE || catAct == CA_BACK); }   // she takes the next book only standing
+
 void drawScene(uint32_t now) {
   int fy = FLOOR_Y + 1;
   u8g2.drawHLine(0, fy, 128);
@@ -219,15 +310,20 @@ void drawScene(uint32_t now) {
   u8g2.drawLine(sx0 + 4, sy + 4, sx0 + 4, sy + 14);
   u8g2.drawLine(sx0 + 4, sy + 14, sx0 + 14, sy + 4);
   drawItem((sx0 + 128) / 2 + 2, sy);
+  if (phase == V_PLAY) drawGoalLine(tx0, sx0 - 2, sy);
   // the character that cannot reach the shelf (turns towards it)
   int frame = (now / 140) % DOGIDLE_FRAMES;
   int tossFrame = (int)(bookT * 1000.0f) / TOSS_MS;               // the dog takes the book and tosses it (the book in the hands is in the frames)
   if (who == W_DOG && phase == V_PLAY && heldShape >= 0 && tossFrame < DOGTOSS_FRAMES)
     gfxSprite(DOGTOSS_bits, DOGTOSS_W, DOGTOSS_H, tossFrame, TOSS_LEFT_X, FLOOR_Y - DOGTOSS_H + 1, true);
   else if (who == W_DOG) gfxSprite(DOGIDLE_bits, DOGIDLE_W, DOGIDLE_H, frame, 4, FLOOR_Y - DOGIDLE_H + 1, true);
-  else if (phase == V_PLAY && heldShape >= 0 && tossFrame < CATTOSS3B_FRAMES)                       // the cat takes the book and tosses it
-    gfxSprite(CATTOSS3B_bits, CATTOSS3B_W, CATTOSS3B_H, tossFrame, 0, FLOOR_Y - CATTOSS3B_H + 1, true);
-  else gfxSprite(CATTOSS3B_bits, CATTOSS3B_W, CATTOSS3B_H, CATTOSS3B_FRAMES - 1, 0, FLOOR_Y - CATTOSS3B_H + 1, true);
+  else if (catAct == CA_TOSS)                                                                          // the cat takes the book and tosses it
+    gfxSprite(CATTOSS3B_bits, CATTOSS3B_W, CATTOSS3B_H, min(tossFrame, CATTOSS3B_FRAMES - 1), 0, FLOOR_Y - CATTOSS3B_H + 1, true);
+  else if (catAct == CA_DOWN) catDraw(CATTDOWN_bits, CATTDOWN_W, CATTDOWN_H, CATTDOWN_CX, catFrame);
+  else {
+    const CatClip& c = CAT_IDLES[catAct == CA_REST ? 0 : catClip];
+    catDraw(c.bits, c.w, c.h, c.cx, catAct == CA_REST ? 0 : catFrame);
+  }
   for (int i = 0; i < world.nBody; i++) {
     const phys::Body& b = world.body[i];
     if (!b.alive || b.kind == KIND_STATIC) continue;
@@ -241,15 +337,7 @@ void drawScene(uint32_t now) {
     phys::Body b{}; b.pos = {x, y}; b.size = {sh.w, sh.h}; b.rot = 0; b.kind = heldShape;
     drawBlock(b, bookT < holdS() + 0.15f);                      // in hand it covers the figure
   }
-  if (phase == V_PLAY && restFor > 0.05f) {                    // countdown: the tower is high enough, just wait (a circle of dots around the reward fills up)
-    const int cx = 112, cy = (int)(SHELF_TOP * PX) - 20, R = 13;
-    int lit = (int)(restFor / WIN_REST_S * COUNT_DOTS + 0.5f);
-    for (int i = 0; i < COUNT_DOTS; i++) {
-      float a = -1.5708f + i * 6.28318f / COUNT_DOTS;
-      int dx = cx + (int)lroundf(cosf(a) * R), dy = cy + (int)lroundf(sinf(a) * R);
-      if (i < lit) u8g2.drawBox(dx - 1, dy - 1, 3, 3); else u8g2.drawPixel(dx, dy);
-    }
-  }
+
 }
 
 // Tilt: the lamp on a string top-left hangs along the gravity (the child sees that the tilt does something)
@@ -294,24 +382,8 @@ void readTilt(float dt) {
   }
 }
 
-void drawGood(uint32_t now) {                 // reward: the dog gnaws a bone / the cat plays with the yarn ball
-  uint32_t el = now - goodStart;
-  int k = el / 110;
-  if (who == W_DOG) {
-    int f = k < 5 ? k : 5 + (k - 5) % 12;
-    gfxSprite(DOGBONE_bits, DOGBONE_W, DOGBONE_H, f, 64 - 24, FLOOR_Y - DOGBONE_H + 1, false);
-  } else {
-    gfxSprite(CATYARN2_bits, CATYARN2_W, CATYARN2_H, (el / 100) % CATYARN2_FRAMES, 64 - CATYARN2_CX, FLOOR_Y - CATYARN2_H + 1);    // the cat plays with the yarn ball (the ball is in the sprite)
-  }
-  u8g2.drawHLine(0, FLOOR_Y + 1, 128);
-  drawSparkle(24 + (k & 3) * 2, 40, k);
-  drawSparkle(104 - (k & 3) * 2, 52, k + 2);
-  drawSparkle(64, 18 + (k & 3) * 2, k + 1);
-  static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                       "..##.##..", ".##...##.", ".#.....#."};
-  int stars = fallen <= 1 ? 3 : fallen <= 4 ? 2 : 1, shown = min(stars, (int)(el / 500) + 1);   // stars by fallen books
-  int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-  for (int i = 0; i < shown; i++) gfxPic(P_STAR, 9, x0 + i * 15, 4);
+void drawGood(uint32_t now) {                 // reward: the shared celebration (celebrate.cpp); the dog gnaws the won bone in it
+  celScene((now - goodStart) / CEL_FRAME_MS, FLOOR_Y, who == W_DOG);
 }
 
 }  // namespace
@@ -328,6 +400,7 @@ void towerStart() {
   phase = tiltOn ? V_HINT : V_PLAY;
   goodStart = millis();
   who = random(2) ? W_CAT : W_DOG;
+  catAct = CA_TOSS; catClip = -1;
   autoDrop = false;
   setClock(800000);
   newTower();
@@ -358,6 +431,7 @@ bool towerTick(uint8_t pressed) {
     else if (c == 'r') { newTower(); phase = V_PLAY; }
     else if (c == 'b') pressed |= 1;
     else if (c == 'c') who = who == W_DOG ? W_CAT : W_DOG;      // debugging: switch dog / cat
+    else if (c == 'i' && catAct == CA_REST) catT = catRest;      // debugging: the cat starts an idle clip now (needs a swaying book)
     else if (c == 'h') { newTower(); for (int i = 0; i < 10; i++) world.add({TABLE_X, TABLE_TOP - 0.5f - i * 1.0f}, {3.0f, 1.0f}, 3.0f, 0.6f, i); }   // debugging: finished tower
     else if (c == 'k') world.add({4.6f, 6.0f}, {3.0f, 1.0f}, 3.0f, 0.6f, 0);   // debugging: a book falls beside the stool onto the floor
     else if (c == 'p') autoDrop = !autoDrop;      // debugging: the autopilot drops when the book lands in the middle of the stool
@@ -375,20 +449,25 @@ bool towerTick(uint8_t pressed) {
   if (phase == V_PLAY) {
     swayT += dt;
     if (heldShape >= 0) bookT += dt;
-    else if ((nextIn -= dt) <= 0) { heldShape = random(nShapes); bookT = 0; }
+    else if ((nextIn -= dt) <= 0 && !catBusy()) { heldShape = random(nShapes); bookT = 0; }
     if (autoDrop && bookReady() && fabsf(swayX() - TABLE_X) < 0.4f) pressed |= 1;      // debugging: the autopilot releases books above the stool centre
     if (pressed & 7) dropBook();
+    if (who == W_CAT) catStep((uint32_t)(dt * 1000.0f));
     accum += dt;
     int steps = 0;
     uint32_t t0 = micros();
     while (accum >= STEP && steps < MAX_STEPS) { physicsStep(); accum -= STEP; steps++; }
     if (accum > STEP * MAX_STEPS) accum = 0;
     dbgCost += micros() - t0; dbgSteps += steps;
-    if (towerStands()) restFor += dt; else restFor = 0;
+    if (towerStands()) {
+      int t0 = (int)(restFor / WIN_REST_S * FUSE_TICKS);
+      restFor += dt;
+      if ((int)(restFor / WIN_REST_S * FUSE_TICKS) > t0 && t0 < FUSE_TICKS - 1) soundPlay(SND_CLICK, -12 + 2 * t0);   // tick, rising
+    } else restFor = 0;
     if (restFor >= WIN_REST_S) { phase = V_WIN; goodStart = now; soundPlay(SND_WIN); progAdjust(GM_TOWER, fallen <= 2 ? 1 : fallen >= 7 ? -1 : 0); }
   } else if (phase == V_WIN) {
-    if (now - goodStart > 700) { phase = V_GOOD; goodStart = now; soundPlay(SND_PARTY); }
-  } else if (now - goodStart >= GOOD_MS) {
+    if (now - goodStart > 700) { phase = V_GOOD; goodStart = now; celRoll(); soundPlay(SND_PARTY); }
+  } else if (now - goodStart >= CEL_SCENE_MS) {
     setClock(400000);
     lastResult = 2;
     return false;

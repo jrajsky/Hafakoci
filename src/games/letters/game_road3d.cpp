@@ -31,9 +31,19 @@ namespace {
 R3State road;
 struct { int32_t gateSeg; uint8_t gateStyle; } opts = {-1, 0};   // gate (absolute segment number)
 
-// By difficulty level (game_prog): the word to collect ('s' = S with caron) and the base speed in segments per second; with every
-// collected letter the dog speeds up a little (by 2/3 segment/s), after a stumble (a lost letter) he slows down again.
-const char* const WORDS[PROG_LEVELS] = {"HAF", "KOST", "DORT", "PEJSEK", "ELIsKA"};
+// By difficulty level (game_prog): words to collect ('s' = S with caron; only letters of ROAD_LETTER_CHARS, at most R3_WORD_LEN),
+// one picked at random per game but never the previous one (user 2026-12-04: ELIsKA three times in a row at the top level),
+// and the base speed in segments per second; with every collected letter the dog speeds up a little (by 2/3 segment/s),
+// after a stumble (a lost letter) he slows down again.
+constexpr int WORDS_PER_LEVEL = 5;
+const char* const WORDS[PROG_LEVELS][WORDS_PER_LEVEL] = {
+  {"HAF", "PES", "LES", "KOs", "OKO"},
+  {"KOST", "DORT", "KOLO", "AHOJ", "HRAD"},
+  {"LIsKA", "sIsKA", "TAsKA", "KAPR", "POTOK"},
+  {"PEJSEK", "ELIsKA", "JAHODA", "LOPATA", "sKOLKA"},
+  {"PEJSEK", "ELIsKA", "JAHODA", "LOPATA", "sKOLKA"},
+};
+const char* lastWord = nullptr;               // the previous game's word (not repeated)
 constexpr int SPEEDS[PROG_LEVELS] = {11, 12, 13, 13, 14};
 int level = 0;
 int bonesGot = 0, bonesMissed = 0;            // bones collected / missed on the way (stars at the finish)
@@ -307,15 +317,6 @@ void drawWordHud(bool wave) {
 
 void drawHud() {
   drawWordHud(phase == PH_PARTY);
-  if (phase == PH_PARTY) {                       // stars by the collected bones
-    static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                         "..##.##..", ".##...##.", ".#.....#."};
-    int all = bonesGot + bonesMissed;
-    int stars = bonesGot * 3 >= all * 2 ? 3 : bonesGot * 3 >= all ? 2 : 1, shown = min(stars, (int)((millis() - phaseStart) / 500) + 1);
-    int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-    for (int i = 0; i < shown; i++)
-      for (int j = 0; j < 9; j++) for (int k = 0; k < 9; k++) if (P_STAR[j][k] == '#') u8g2.drawPixel(x0 + i * 15 + k, 32 + j);
-  }
   drawDog();
 }
 
@@ -493,7 +494,7 @@ void frame() {
     progAdjust(GM_ROAD, bonks <= 1 ? 1 : bonks >= 5 ? -1 : 0);
     phase = PH_FINRUN; phaseStart = now0; stumbleUntil = 0; finRunDist = 0;
     soundPlay(SND_WIN);
-    r3ClearAhead(road, FIN_GATE_AHEAD + 6);                              // no obstacles any more up to the finish
+    r3ClearAhead(road, 90, now0);                                        // no more obstacles / letters: everything in view sinks into the road
     opts.gateSeg = r3SegAhead(road, FIN_GATE_AHEAD); opts.gateStyle = 1;
     Serial.printf("FINISH: bonks=%d\n", bonks);
   }
@@ -524,7 +525,11 @@ void road3dStart() {
   autopilot = false; stumbleUntil = 0; vJump = false; jumping = false; fastErrors = 0;
   gotMask = 0; fillN = 0; bonks = 0;
   level = progLevel(GM_ROAD);
-  r3SetWord(WORDS[level]);
+  const char* w;
+  do w = WORDS[level][esp_random() % WORDS_PER_LEVEL]; while (w == lastWord || (lastWord && !strcmp(w, lastWord)));
+  lastWord = w;
+  r3SetWord(w);
+  Serial.printf("Letters: level %d, word %s\n", level, w);
   r3Seed(micros());
   r3Init(road);
   exitRequested = false;

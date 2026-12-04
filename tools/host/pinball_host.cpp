@@ -4,9 +4,11 @@
 //   /tmp/pinball_host dump out.bin level seed every [max_ticks] frames every Nth tick of one game with the player (+ the end)
 //   /tmp/pinball_host trace level seed every [miss]           text: ball position, bones and balls every Nth tick (looking for problems)
 //   /tmp/pinball_host rest level games                        where the ball lies longest (cells of 8 px): looking for places where it settles
+//   /tmp/pinball_host view out.bin level                      3 frames: the whole table from the top to the bottom (ball parked in the lane)
 //   /tmp/pinball_host scenes out.bin level                    a fixed set of previews: spring, pots, flippers, win, bad ending
 //   /tmp/pinball_host launch                                   spring test: tap / half / full tension, does the ball get into the playfield?
 //   /tmp/pinball_host test                                     test: the ball does not pass a swinging flipper, a held flipper holds the ball
+// Table: env PB_TABLE=0..3 (kitchen, garden, pond, winter; default 0, -1 = random).
 // The frames (2048 B one after another) are converted by: python3 tools/host/road_view.py in.bin out.png 3 4
 #include <cmath>
 #include <cstdio>
@@ -16,6 +18,7 @@
 #include "games/pinball/pinball_core.h"
 
 using namespace pinball;
+static int g_table = getenv("PB_TABLE") ? atoi(getenv("PB_TABLE")) : 0;   // table (env PB_TABLE, -1 = random)
 
 namespace {
 
@@ -63,9 +66,10 @@ void dump(FILE* f) { uint8_t b[2048]; draw(b); fwrite(b, 1, 2048, f); }
 int g_tilt = 30;                                 // tilt amplitude in the test (g * 256); robustness test: 128 and more
 
 struct Result { bool win; int ticks, bones, total, lost, stars; bool timeout; uint32_t ev; };
+int g_left[8];                                   // how many games ended with bone i still on the table (stats)
 
 Result play(int level, uint32_t seed, float miss, FILE* f = nullptr, int every = 0, int maxTicks = 54000) {
-  init(level, seed);
+  init(level, seed, g_table);
   Bot bot(seed, miss);
   uint32_t all = 0;
   int t = 0;
@@ -80,6 +84,7 @@ Result play(int level, uint32_t seed, float miss, FILE* f = nullptr, int every =
     if (f && every && t % every == 0) dump(f);
   }
   if (f) dump(f);
+  for (int i = 0; i < bonesTotal() && i < 8; i++) { float bx, by; if (boneInfo(i, bx, by)) g_left[i]++; }
   return {won(), t, bonesTotal() - bonesLeft(), bonesTotal(), ballsLost(), stars(), !finished(), all};
 }
 
@@ -94,7 +99,7 @@ int testFlipperPass(bool swinging) {
         for (int delay = 0; delay < 14; delay += 1) {
           for (float vy0 : {0.0f, 150.0f, 300.0f}) {
             if (!swinging && delay > 0) continue;   // the held test is enough once per position
-            init(lvl, 7);
+            init(lvl, 7, g_table);
             float px, py, tx, ty; flipperGeom(side, px, py, tx, ty);
             float sgn = side ? -1.0f : 1.0f;
             float x0 = px + sgn * dx, y0 = py - 13;
@@ -130,7 +135,7 @@ int testCradle() {
   int held = 0, n = 0;
   for (int lvl = 0; lvl < 5; lvl += 2) {
     for (float dx = 4; dx <= 14; dx += 2) {
-      init(lvl, 5);
+      init(lvl, 5, g_table);
       float px, py, tx, ty; flipperGeom(0, px, py, tx, ty);
       for (int t = 0; t < 12; t++) step(true, false, false, 0);   // flipper up
       debugBall(px + dx, py - 13, 0, 0);
@@ -175,6 +180,9 @@ int main(int argc, char** argv) {
     printf("level %d: %d games, wins %d (%.0f %%), mean %.0f s (min %.0f, max %.0f), bones %.1f, lost balls %.1f, stars %.2f, limit %d, events 0x%x\n",
            level, games, wins, 100.0 * wins / games, sumT / games, minT * TICK_MS / 1000.0, maxT * TICK_MS / 1000.0,
            sumBones / games, sumLost / games, sumStars / games, timeouts, all);
+    printf("  bones left at the end (by index):");
+    for (int i = 0; i < 8; i++) printf(" %d", g_left[i]);
+    printf("\n");
     return 0;
   }
   if (cmd == "dump" && argc >= 6) {
@@ -188,7 +196,7 @@ int main(int argc, char** argv) {
     int level = atoi(argv[2]), games = atoi(argv[3]);
     static int cell[40][20];
     for (int g = 0; g < games; g++) {
-      init(level, 100 + g);
+      init(level, 100 + g, g_table);
       Bot bot(100 + g, 0.12f);
       for (int t = 0; t < 54000 && !finished(); t++) {
         bool L, R, P; bot.act(L, R, P);
@@ -208,7 +216,7 @@ int main(int argc, char** argv) {
   if (cmd == "trace" && argc >= 5) {
     int level = atoi(argv[2]), every = atoi(argv[4]);
     uint32_t seed = (uint32_t)atoi(argv[3]);
-    init(level, seed);
+    init(level, seed, g_table);
     Bot bot(seed, argc > 5 ? (float)atof(argv[5]) : 0.12f);
     for (int t = 0; t < 54000 && !finished(); t++) {
       bool L, R, P; bot.act(L, R, P);
@@ -219,10 +227,18 @@ int main(int argc, char** argv) {
     }
     return 0;
   }
+  if (cmd == "view" && argc >= 4) {                       // the table from top to bottom: 3 frames (camera at the top, middle, bottom)
+    FILE* f = fopen(argv[2], "wb");
+    init(atoi(argv[3]), 3, g_table);
+    const float Y[3] = {20, 130, 215};
+    for (float y : Y) { for (int i = 0; i < 40; i++) { debugBall(122, y, 0, 0); step(false, false, false, 0); } dump(f); }
+    fclose(f);
+    return 0;
+  }
   if (cmd == "scenes" && argc >= 4) {
     FILE* f = fopen(argv[2], "wb");
     int level = atoi(argv[3]);
-    init(level, 3);
+    init(level, 3, g_table);
     for (int i = 0; i < 3; i++) step(false, false, false, 0);
     dump(f);                                              // 0: the ball in the spring channel
     for (int i = 0; i < 12; i++) step(false, false, true, 0);
@@ -239,11 +255,11 @@ int main(int argc, char** argv) {
     dump(f);                                              // 6: at the flippers, left raised
     for (int i = 0; i < 30; i++) { debugBall(60, 205, 0, 0); step(false, false, false, 0); }
     dump(f);                                              // 7: at the flippers at rest
-    init(level, 3);
+    init(level, 3, g_table);
     debugEnd(true);
     for (int i = 0; i < 80; i++) step(false, false, false, 0);
     dump(f);                                              // 8: win
-    init(level, 3);
+    init(level, 3, g_table);
     for (int i = 0; i < 4; i++) { debugBall(58, 232, 0, 0); step(false, false, false, 0); }
     // bad ending: forcibly use up the balls
     for (int b = 0; b < 10 && !won(); b++) { debugBall(58, 232, 0, 0); step(false, false, false, 0); if (ballsLeft() <= 0) break; for (int w = 0; w < 30; w++) step(false, false, false, 0); }
@@ -263,7 +279,7 @@ int main(int argc, char** argv) {
     for (int hold : {1, 2, 5, 10, 21, 30}) {
       int ok = 0, n = 0; float maxTop = 999;
       for (uint32_t seed = 1; seed <= 40; seed++) {
-        init(0, seed);
+        init(0, seed, g_table);
         for (int t = 0; t < 3; t++) step(false, false, false, 0);
         for (int t = 0; t < hold; t++) step(false, false, true, 0);
         step(false, false, false, 0);

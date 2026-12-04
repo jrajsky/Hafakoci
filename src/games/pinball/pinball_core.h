@@ -13,7 +13,10 @@ enum : uint32_t {
 };
 enum BallMode { BM_WAIT = 0, BM_LANE = 1, BM_PLAY = 2 };   // waits for the next ball / on the spring / in play
 
-void init(int level, uint32_t seed);                       // level 0..4
+constexpr int N_TABLES = 4;                                // kitchen, garden, pond, winter
+void init(int level, uint32_t seed, int table = -1);       // level 0..4, table 0..N_TABLES-1 (-1 = random from the seed)
+int table();                                               // the table of the current game
+int tables();
 // One TICK_MS step: left / right = held flipper buttons, plunger = held spring button, tx = tilt of the box horizontally
 // in g * 256 (+ = right), only gently nudges the ball.
 uint32_t step(bool left, bool right, bool plunger, int tx);

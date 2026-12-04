@@ -8,6 +8,7 @@
 #include "core/fast_send.h"
 #include "core/accel.h"
 #include "games/game_prog.h"
+#include "room/celebrate.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
@@ -16,7 +17,9 @@ namespace {
 float tx0, ty0, txF, tyF;                    // tilt zero and smoothed tilt (g)
 int zeroN;                                   // how many readings are still to be averaged into the zero
 uint32_t allSince, midSince;
-bool armed, prevBtn[3], ended;
+bool armed, prevBtn[3], ended, celOn;
+uint32_t winAt;                              // when the hens were all in (0 = not won yet)
+constexpr uint32_t WIN_GATE_MS = 1500;       // the closed gate shows this long, then the celebration
 int lastResult;
 
 bool btn(int i) { return digitalRead(PIN_BTN[i]) == LOW; }
@@ -38,7 +41,7 @@ void readTilt() {
 }  // namespace
 
 void hensStart() {
-  lastResult = 0; allSince = midSince = 0; armed = false; ended = false;
+  lastResult = 0; allSince = midSince = 0; armed = false; ended = false; celOn = false; winAt = 0;
   for (bool& b : prevBtn) b = true;          // a button held from the games menu is not a bark
   txF = tyF = 0;
   zero();
@@ -66,9 +69,9 @@ bool hensTick(uint8_t) {
 
   while (Serial.available()) {               // debugging (D / P = display preview is handled by main.cpp)
     int c = Serial.read();
-    if (c == 'g') hens::debugEnd(true);
+    if (c == 'g') { hens::debugEnd(true); if (!winAt) winAt = millis(); }
     else if (c == 'b') hens::debugEnd(false);
-    else if (c == 'n') hens::init(progLevel(GM_HENS), micros());
+    else if (c == 'n') { hens::init(progLevel(GM_HENS), micros()); ended = celOn = false; winAt = 0; }
     else if (c == 't') Serial.printf("Hens: tilt (%.2f, %.2f) zero (%.2f, %.2f)\n", txF, tyF, tx0, ty0);
   }
 
@@ -90,13 +93,23 @@ bool hensTick(uint8_t) {
     ended = true;
     int s = hens::stars();
     lastResult = s ? 2 : 1;
+    if (ev & hens::EV_WIN) winAt = now;
     progAdjust(GM_HENS, s == 3 ? 1 : s == 0 ? -1 : 0);
     Serial.printf("Hens: end, stars %d\n", s);
   }
 
+  if (winAt && now - winAt >= WIN_GATE_MS) {  // after the gate closes: the dog and the cat celebrate (celebrate.cpp)
+    uint32_t t = now - winAt - WIN_GATE_MS;
+    if (!celOn) { celOn = true; celRoll(); soundPlay(SND_PARTY); }
+    u8g2.clearBuffer();
+    celScene(t / CEL_FRAME_MS);
+    fastSendBuffer(u8g2.getBufferPtr());
+    if (t >= CEL_SCENE_MS) { if (!ended) lastResult = 2; setClock(400000); return false; }
+    return true;
+  }
   hens::draw(u8g2.getBufferPtr());
   fastSendBuffer(u8g2.getBufferPtr());
-  if (hens::finished()) {
+  if (hens::finished() && !winAt) {
     if (!ended) lastResult = hens::stars() ? 2 : 1;   // debug end
     setClock(400000);
     return false;

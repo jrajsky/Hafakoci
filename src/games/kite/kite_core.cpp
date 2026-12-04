@@ -166,17 +166,6 @@ void blitBits(const uint8_t* bits, int W, int H, int frame, int cx, int by, bool
 }
 void blitDog(int frame, int cx, int by, bool flip) { blitBits(DOGSMALLWALK_bits, DOGSMALLWALK_W, DOGSMALLWALK_H, frame, cx, by, flip); }   // on all fours (runs for the fallen kite)
 
-void bigStar(int cx, int cy, int r, bool full) {   // four-pointed star (full / outline only)
-  int ri = (r * 2 + 2) / 5;
-  for (int dy = -r; dy <= r; dy++)
-    for (int dx = -r; dx <= r; dx++) {
-      int ax = abs(dx), ay = abs(dy);
-      auto in = [&](int a, int b) { return (a * r + b * ri <= r * ri) || (a * ri + b * r <= r * ri) || (a + b <= ri + 1); };
-      if (!in(ax, ay)) continue;
-      bool edge = !in(ax + 1, ay) || !in(ax, ay + 1);
-      px(cx + dx, cy + dy, full || edge);
-    }
-}
 
 // --- clouds and the tree crown: a shape of circles computed once into a mask (0 outside, 1 inside, 2 edge) ---
 struct Circ { int8_t x, y, r; };
@@ -480,6 +469,7 @@ void init(int level, uint32_t seed) {
   chainsStep();
 }
 
+bool ending() { return phase == P_END; }
 bool finished() { return phase == P_END && endTick > 5600 / TICK_MS; }
 int stars() { return starN; }
 int falls() { return nFalls; }
@@ -885,14 +875,6 @@ void draw(uint8_t* buf) {
   drawKite();
   drawTail();
   drawHud();
-  if (phase == P_END && endTick > 75) {          // stars: earned ones full and blinking, the others only an outline
-    for (int i = 0; i < 3; i++) {
-      bool got = i < starN && endTick > 75 + (i + 1) * 14;
-      int cx = 42 + i * 22, cy = 44 - (got && (endTick / 6 + i) % 4 == 0 ? 2 : 0);
-      for (int dy = -11; dy <= 11; dy++) hline(cx - 11, cx + 11, cy + dy, false);
-      bigStar(cx, cy, 9, got);
-    }
-  }
 }
 
 }  // namespace kite

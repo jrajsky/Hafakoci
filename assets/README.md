@@ -831,6 +831,9 @@ previews of the used frames: `assets/animations/cat2_<name>/`. The old `cat_*.h`
 | `cat_ballet_a.h` / `_b.h` / `_d.h` CATBALLETA/B/D (2026-11-24) | `n_ballet2_a` (group `d06ad8ee-1689-4838-92a4-afce0191fe90`, arms arched overhead + passé), `n_ballet2_b` (`14f20254-e804-4a7f-a545-37e699db92b6`, arabesque), `n_ballet2_pix` (`69f2536a-e82b-457b-ae90-c76a2505d02f`, pixminimax, arms overhead + sway); v3 16 fr, start AND end pinned to `n_ballet` frame 0 (standing side view), prompt says empty hands / tail stays behind; `n_ballet2_c` rejected | 0-15 (16 = 0), `cat_convert.py --cx-abs 44 --ms 110`, assets `assets/animations/cat2_ballet2_{a,b,d}/` | room idle ballet (`CAT_IDLES[1]` -> random one of `BALLETS[]` in `home.cpp`), played forward twice, no ping-pong. Replaced `kocicka_dance_ballet.h` (`n_ballet`): in it the cat twirled her own tail like a ribbon (user 2026-11-24) and the ping-pong playback un-twirled it; that header is no longer used, ending clips `n_ballet_end_*` were made for it and dropped |
 | `cat_yarn_v2.h` | `n_yarn` `b484f198-cea9-4092-a6b9-8d3c4c50a0d0` | 0-15 whiten | Vez / Klubicko reward |
 | `cat_toss_v3b.h` | `n_toss` `1288a4e1-2145-417f-824f-0a7cc4cf78dc` | 0-11 whiten | Vez: releases the book at frame 10 |
+| `src/games/tower/cat_tower_down.h` CATTDOWN 40x60, 8 fr, cx 17 (2026-12-04) | `n_tower_down_a` `0ce35331-48f9-4f74-84fc-f20f23d734c5` (v3 8 fr, start pinned to `n_toss` frame 11 = paws up empty, end to `n_ballet` frame 0 = standing); `n_tower_down_b` rejected (a ball falls in frames 2-5) | raw 1-8 -> `assets/animations/cat2_tower_down/`; `python3 tools/sprites/cat_convert.py --cx-abs 44 --ms 100 assets/animations/cat2_tower_down/frames_raw CATTDOWN src/games/tower/cat_tower_down.h 0-7` | Vez: lowers the paws after the toss |
+| `src/games/tower/cat_tower_{tail,whiskers,look,rock,tap}.h` CATTTAIL / CATTWHISK / CATTLOOK / CATTROCK / CATTTAP, 12 fr each (2026-12-04) | v3 12 fr, start AND end pinned to `n_ballet` frame 0: `n_tower_idle_tail_b` `d8bd2b07-f9d1-4e07-bc02-269d1fde0f93` (tail sways, head in profile), `n_tower_idle_whiskers` `d4d9ae28-0f0f-427a-bd31-f4b4045f8dfc`, `n_tower_idle_look` `da7fef1d-7542-40b4-b63d-d85d03180396` (looks up, tail curls), `n_tower_idle_rock` `0f654038-2d32-42b3-9546-5ce3553b409b` (paws clasped), `n_tower_idle_tap_b` `941dfc21-9907-4e5a-9fd0-d68fc9afdf5b` (taps a foot). Rejected: `n_tower_idle_tail` and `_glance` (face turns to the viewer), `_tap` (lunges forward), `_ear` (both arms overhead, more a stretch than calm) | raw 0-11 (raw 12 ~ raw 0) -> `assets/animations/cat2_tower_<name>/`; same command with `frames_raw <PREFIX> src/games/tower/cat_tower_<name>.h 0-11` (`--ms` 120 tail / look, 110 the rest) | Vez: frame 0 = rest pose; `catStep()` rests 1.5-4.5 s, then a random idle (never twice in a row) only while a book sways |
+| `src/games/tower/cat_tower_{yawn,lick,clap,ears,hips,shoulders}.h` CATTYAWN / CATTLICK / CATTCLAP / CATTEARS / CATTHIPS / CATTSHRUG, 12 fr each (2026-12-04, 2nd round, user approved my picks via the review artifact) | same pinning: `n_tower_idle_yawn` `2727fe79-5670-4e5c-b5e7-f9c0e9f337c8`, `_lick` `e9b72040-c848-4ba0-bf13-0aedd3b77653`, `_clap` `41fac8b9-9ec1-4e07-9622-a0b2829a8460`, `_ears` `962a7c48-33ed-4555-af98-a326507c508b` (head tilt, quietest), `_hips` `c809f633-f8f5-43f1-b327-96514e2e2ff4`, `_shoulders` `839ee2cc-06f8-4abf-ab6c-26a49f07d69e`. Rejected: `_hum` (face turns to the viewer), `_tiptoe` (hops into the air) | raw 0-11 -> `assets/animations/cat2_tower_<name>/`, same command (`--ms` 120 ears, 110 the rest) | Vez: 6 more entries of `CAT_IDLES[]` (11 in all) |
 | `cat_eat.h` (mirrored: faces right) | `n_eat` `2e7e1135-e06d-4a32-964f-a49e986cb74d` | 0-11 keep-largest | Dort good ending |
 | `cat_hello.h` | `n_hello` `1d479d2f-3fc4-4e9a-a9e3-44f61150622b` (front view) | 0-11 | Dort / Kolicky intro, stage up |
 | `cat_h.h` CATH (facing right, mirrored) | composed in `assets/animations/cat2_reach/`: `n_reach_low` 3,4,5 + `n_reach_mid` 1,2 (the first approved one; `_pix`, `_d` looked odd) (paws 96 / 85 / 60) + `n_reach_high_b` 3,4,6 after the rest frame | 10 frames: rest, then 3 per shelf (`REACH_OFS` 1,4,7) | Dort game cat; `HELD_X/Y`, `RAMP_Y0` follow its paw tips |
@@ -841,6 +844,48 @@ alternate fists), `dog_cel_clap.h` (`cel_clap_dog_b`), `dog_cel_hips.h` (`cel_hi
 dog charleston, cat pump / sway / twirl / hips / bow. Lesson (user, 2026-11-20): Pixellab front-view (`south`) poses are weak - prefer side views.
 Not redone yet: the title-screen logo still shows the old Kocicka.
 
+**Round 2026-12-04** (20 side-view clips, review artifact "Celebration animations"; user kept 4, rejected the rest because they "do not look like celebrating at all" - calm gestures (clap at the chest, giggle, self-hug, pointing, stepping) read as idle play; next clips must be big unmistakable joy). Kept:
+| Header (prefix) | Clip | Frames, conversion | Use |
+|---|---|---|---|
+| `src/sprites/pair/pair_cel_cheer.h` PAIRCELCHEER 74x68, 16 fr | pixminimax job `e7cff274-716c-4eec-99f1-fab4e87ba368` (both throw their arms up and shake them) | first AND last frame pinned to `start_pair.png` (132x92: Kocicka `n_ballet` frame 0 mirrored on the left + Pejsek v1 `sad_idle` frame 0 on the right, 8 px apart, feet at y 86; in `assets/animations/pair_cel_cheer/`), 16 fr, 1 generation | `celPairDraw()` |
+| `src/sprites/pair/pair_cel_hug.h` PAIRCELHUG 67x62, 16 fr | pixminimax `bd1d3260-9712-4f00-986b-eee53b575b75` (hug, sway, pat on the back) | same pinning | `celPairDraw()` |
+| `src/sprites/pair/pair_cel_sway.h` PAIRCELSWAY 69x63, 16 fr | pixminimax `f684df89-8128-4a03-b456-f688cf40b2c4` (hold both paws, sway) | same pinning | `celPairDraw()` |
+| `src/sprites/dog/dog_cel_wave2.h` DOGCELWAVE2 33x64, 12 fr | Pejsek v1 v3 `cel_side_wave2` `b4ad4a29-ea38-4531-918b-fefb183c5ff3` (west, start + end pinned to `sad_idle` frame 0; both paws up, waves) | raw 0-11 (12 = 0) | `DOG[]` in `celebrate.cpp` (side view facing left, not mirrored) |
+
+The pair clips: raw 0-15 (raw 16 = the pinned start), `python3 tools/sprites/cat_convert.py --cx-abs 66 --ms 110 assets/animations/pair_cel_<name>/frames_raw PAIRCEL<NAME> src/sprites/pair/pair_cel_<name>.h 0-15` (`cx` = canvas x 66 = the middle between the two bodies); the dog: `python3 tools/sprites/cat_convert.py --ms 110 assets/animations/dog_cel_wave2/frames_raw DOGCELWAVE2 src/sprites/dog/dog_cel_wave2.h 0-11`. Both regenerate byte-identically. `celRoll()` picks a joint clip in `PAIR_PCT` = 50 % of the rolls; scenes with both characters (Cake / Pegs good ending, `sGreet`) then draw it centred between the cat's and the dog's x instead of the two solo clips (Cake / Pegs: no slide to the middle).
+Rejected in this round (on Pixellab, not downloaded to `assets/`): pairs `highfive` (`c7b95da1-...`), `pattycake` (`95f121bb-...`), `bump` (`c64fb262-...`); dog `cel_side_{fist,clap,wiggle,howl,stepdance,laugh}`; cat `n_cel2_{fist,wave,hug,giggle,bounce,victory,disco}`.
+
+**Round 2 (2026-12-04)** (40 clips, review artifact "Oslavy – 2. kolo, znovu", picks stored in its db; all `animate_image_pixminimax`, 132x132 canvas, 16 frames, first AND last frame pinned to the standing pose (uploads, feet at y 124: pair = cat left facing right + dog right facing left 8 px apart, dog alone facing left, cat alone facing left), 1 generation each; prompts asked for big exaggerated joy: jumps, flips, lifts, confetti). The user's key remark on the first try: in most pair clips **the cat turned into a dog** (she got the dog's head, mostly in frames where both did the same arms-up / open-mouth move). Fix: subject_description names both animals with their features ("on the left a slim white CAT ... pointed triangular cat ears, small cat face, long thin curled cat tail, on the right a white DOG ... floppy dog ears, longer snout"), the motion ends with "The cat stays a cat in every frame", and symmetric moves were rewritten so the cat celebrates in her own way (tiptoes, tail, cat leap); every pair clip was then checked frame by frame and 6 regenerated. Kept (13 pairs, 3 dog, 7 cat):
+| Header (prefix) | Clip | Use |
+|---|---|---|
+| `src/sprites/pair/pair_cel_bellybump.h` PAIRCELBELLYBUMP 72x69, 16 fr | pixminimax `9018b20d-f015-4440-96ef-58f3185e963a` (bump bellies in the air) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_catch.h` PAIRCELCATCH 103x79, 16 fr | pixminimax `77d71aa7-c15c-4909-b30f-51088bf06c27` (she jumps into his arms, he swings her) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_confetti.h` PAIRCELCONFETTI 128x121, 16 fr | pixminimax `9b1607ca-c44c-482e-b8b1-5e6f802a4df7` (he throws confetti, she spins under it) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_fists.h` PAIRCELFISTS 76x64, 16 fr | pixminimax `166635a0-417d-4bb6-b37d-30659f69cad2` (he punches the air, she hops and claps) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_flipdog.h` PAIRCELFLIPDOG 101x105, 16 fr | pixminimax `097d5031-0453-46b2-9971-cddb5d5d389d` (he does a backflip, she claps overhead) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_hugjump.h` PAIRCELHUGJUMP 68x73, 16 fr | pixminimax `b59d8a08-c938-4666-94f7-f7d45de91ae4` (hug and jump) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_jump.h` PAIRCELJUMP 74x113, 16 fr | pixminimax `e1251d5c-9aed-4758-9c98-eeef9b02eb5a` (leap one after the other, she leaps like a cat) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_leapfrog.h` PAIRCELLEAPFROG 81x116, 16 fr | pixminimax `f72830dd-a1a6-406d-b7fb-f3f2e627e617` (she vaults over his back) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_lift.h` PAIRCELLIFT 73x114, 16 fr | pixminimax `a75ca4b5-463d-404b-8bb5-2529d620235a` (he lifts her above his head) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_shoulders.h` PAIRCELSHOULDERS 68x66, 16 fr | pixminimax `93d37cd7-fc23-49df-a62d-20c3e98c7d46` (arms round the shoulders, hop and wave) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_spin.h` PAIRCELSPIN 97x67, 16 fr | pixminimax `c7bc6fb8-5ef7-48c1-a17c-19a6bb36463c` (she pirouettes, he spins and cheers) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_swing.h` PAIRCELSWING 106x63, 16 fr | pixminimax `9d447b4d-3ff0-4b27-b7e2-da3271052061` (he swings her round by the paws) | `PAIR[]` |
+| `src/sprites/pair/pair_cel_twirl.h` PAIRCELTWIRL 77x70, 16 fr | pixminimax `5518e7e2-b0be-4e02-8152-adc420c2d060` (she twirls under his raised paw) | `PAIR[]` |
+| `src/sprites/dog/dog_cel_bone.h` DOGCELBONE 108x113, 16 fr | pixminimax `46219d53-728b-4791-9ce7-1d258676626c` (tosses a bone, catches it like a trophy) | `DOG[]` |
+| `src/sprites/dog/dog_cel_flip.h` DOGCELFLIP 64x115, 16 fr | pixminimax `a02c306b-de59-425b-991d-b099fac10182` (backflip) | `DOG[]` |
+| `src/sprites/dog/dog_cel_spin.h` DOGCELSPIN 55x62, 16 fr | pixminimax `c57d08aa-b016-4158-b029-6d9175a6da73` (spins with the arms out) | `DOG[]` |
+| `src/sprites/cat/cat_cel_clapbounce.h` CATCELCLAPBOUNCE 48x68, 16 fr | pixminimax `61dbc479-e8f8-4cd2-9319-761ba8cb7aba` (bounces, claps overhead) | `CAT[]` |
+| `src/sprites/cat/cat_cel_dance.h` CATCELDANCE 43x61, 16 fr | pixminimax `fdd578a1-e33b-441c-ab0a-66bfae948d97` (wild dance) | `CAT[]` |
+| `src/sprites/cat/cat_cel_heels.h` CATCELHEELS 61x88, 16 fr | pixminimax `e400c5e9-acbb-411c-8a4b-9dba53ae38da` (heel click jump (drops to all fours in the middle)) | `CAT[]` |
+| `src/sprites/cat/cat_cel_jump.h` CATCELJUMP 72x114, 16 fr | pixminimax `a429a498-acca-4cf6-999c-a916057261d2` (leaps with the arms and the tail up) | `CAT[]` |
+| `src/sprites/cat/cat_cel_leap.h` CATCELLEAP 73x101, 16 fr | pixminimax `5e60b35e-d6f8-46e7-b70a-724863341e0b` (ballet split leap) | `CAT[]` |
+| `src/sprites/cat/cat_cel_pirouette.h` CATCELPIROUETTE 52x67, 16 fr | pixminimax `44a9e53a-a846-4f19-9d11-00b7710bccba` (pirouette) | `CAT[]` |
+| `src/sprites/cat/cat_cel_yarn.h` CATCELYARN 64x113, 16 fr | pixminimax `c1666a31-fea3-486d-9c20-154c1f635940` (tosses the yarn ball, catches it) | `CAT[]` |
+
+Conversion (all): raw 0-15 (raw 16 = the pinned end), `python3 tools/sprites/cat_convert.py --cx-abs 66 --ms 110 assets/animations/<name>/frames_raw <PREFIX> src/sprites/<pair|dog|cat>/<name>.h 0-15`; regenerate byte-identically. Solo cat clips face left like the others (`drawSide()` mirrors them). Some clips are tall (up to 121 px) or wide (confetti 128 px, dog bone 108 px) and get cut at the screen edges in scenes where the character stands near one.
+Rejected (on Pixellab only): pairs `bounce` `318a9309-...`, `clapjump` `670fe8c2-...`, `heels` `c657b9bf-...`, `jacks` `f23862ad-...`, `shoulderride` `42949bac-...`, `wild2` `ffbbcc8d-...`, `flipcat` (not rated) `d4b7d55d-...`, the dog-faced cat tries `jump`, `confetti`, `wild`, `fists`, `spin`, `bellybump`; dog `run`, `yes`, `heels`, `wave`, `hips`, `jump`, `jacks`; cat `jacks`, `flip`, `yes`.
+
+
 ## Doll: graphics (2026-11-20, review)
 
 Toys, junk, hiding places and the doll used to be drawn by code; now Pixellab `create_image_pro_flash` 32x32 (wardrobes and the doll 32x48), 1-bit palette, style image = the big mouse from Cake (`7e507699-e8c3-57d5-8467-530d9d14b151`), prompt "<object>, simple 1-bit icon filling the canvas: pure white body with black outline (and black details), only black and white", 5 generations each. Raw PNGs: `assets/doll/raw/`.
@@ -850,3 +895,31 @@ Doll animations (Pixellab `animate_image_pixminimax`, 32x48, first and last fram
 ## Walk progress paws (2026-11-22)
 
 `assets/walk_paw/paw16.png` / `paw24.png` / `paw32.png` = Pixellab `create_image_pro_flash` ("dog paw print, simple 1-bit icon filling the canvas: one big heart-shaped pad and four round toe pads above it ...", palette 1-bit, 5 generations each; 32 px with the Dort mouse as style image). The 24 px one is used, shrunk to 16x17 (user chose it from 8 variants, 2026-11-22): `python3 tools/sprites/walk_paw_icon.py paw24 16 17 0.45` -> `src/sprites/ui/walk_paw.h` (native size is 21x22; a hand-redrawn 13x13 version was rejected). Drawn as a checkerboard ghost / bottom-up fill / solid by `drawPawIcon()` in `home.cpp`.
+
+## Pinball tables (2026-12-04)
+
+Sprites of the 4 pinball tables (`src/games/pinball/pinball_sprites.h`, `PB_SPR[]`, indices `PBS_*`) generated by
+`python3 tools/sprites/pinball_sprites.py` from the candidates in `assets/pinball/cand/<item>/NN.png` (`PICKS` in the script says which
+one is used; `<item>/raw/` = as downloaded, the cleaned copy drops what bled in from the neighbouring candidate of the Pixellab sheet;
+`<item>_sheet.png` = all 64 as they look on the OLED). Pixellab `create_image_pro`, 1-bit palette `#000000`/`#ffffff`, style image =
+`assets/doll/raw/teddy.png`, prompt "<object>, simple 1-bit icon filling the canvas: pure white body with black outline and black details,
+only black and white", 64 candidates per call (10 generations each, 12 calls = 120 generations). Picked by me, the user has not reviewed
+them yet. Note: when the drawing fills the canvas, the candidates of the sheet are sliced with an offset (bauble from #21 on, lily from #16
+on show halves): use the first rows.
+
+| Sprite | Canvas | Pick | Job id | Object |
+|---|---|---|---|---|
+| `pot` | 20x20 | 27 | `8b9f0117-2f61-4bc9-8391-928736e0f6a3` | cooking pot with a lid and handles (kitchen bumper) |
+| `sunflower` | 20x20 | 12 | `8c79942d-b912-46ec-8703-56c209ce796c` | sunflower blossom from the front (garden bumper) |
+| `lily` | 20x20 | 5 | `d6925bb8-a93a-4696-ba6e-7ad314b679d2` | lily pad from above with a flower (pond bumper) |
+| `frog` | 20x20 | 1 | `82bfd742-6872-4a2e-a388-8abaaf608a93` | sitting frog from the front (pond, hops) |
+| `bauble` | 20x20 | 3 | `573afdb8-53c4-4635-9c33-f8e95a97da62` | christmas bauble (winter bumper) |
+| `mouse` | 20x16 | 0 | `f03891ee-6199-4721-8d64-c1509b2eb705` | running mouse, faces left (kitchen critter) |
+| `hen` | 20x20 | 13 | `67b74ddb-e254-4b2f-b8ba-77d58a7b0a17` | walking hen (garden critter) |
+| `duck` | 20x16 | 4 | `80df1aca-073c-43f7-8b0b-cfddc3b9c612` | swimming duck (pond critter) |
+| `bird` | 20x16 | 24 | `679572fd-fdcf-4d94-b88b-0b56e06260da` | bullfinch (winter critter) |
+| `kennel` | 28x28 | 38 | `2970d18b-6761-4217-abcc-57b78aee7056` | doghouse from the front with a dark entrance (garden kickout) |
+| `doghead` | 16x16 | 5 | `961129e0-b0d7-48ec-8164-bfc78fc94770` | puppy head peeking (in the kennel entrance) |
+| `ginger` | 16x16 | 0 | `4d9243a5-9db4-4a4d-a1d4-2fc28ff75187` | gingerbread man (winter drop targets) |
+
+Drawn by code: the pinwheel, the garden flower posts, the winter kickback spring and arrow, the water current, the snow, crumbs of a knocked gingerbread man, bones, the cat (as before).

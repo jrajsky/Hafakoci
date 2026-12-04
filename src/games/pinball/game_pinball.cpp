@@ -12,13 +12,12 @@
 #include "games/game_prog.h"
 #include "games/game_stats.h"
 #include "room/gfx.h"
-#include "sprites/dog/dog_bone.h"
+#include "room/celebrate.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
 namespace {
 
-constexpr uint32_t GOOD_MS = 4800;           // how long the dog gnaws the bone after a win
 constexpr float TILT_EMA = 0.4f;             // tilt smoothing
 constexpr float TILT_DRIFT = 0.04f;          // while the ball waits, the tilt zero slowly drifts to how the box is currently held
 
@@ -67,24 +66,22 @@ void endGame() {                             // once after the game ends: result
   Serial.printf("Pinball: end, %s, stars %d\n", pinball::won() ? "win" : "out of balls", s);
 }
 
-void newGame() {
-  pinball::init(progLevel(GM_PINBALL), micros());
+int lastTable = -1;                          // the previous game's table: the next game picks another one
+
+void newGame(int table = -1) {
+  if (table < 0) {
+    table = (int)(micros() % pinball::N_TABLES);
+    if (table == lastTable) table = (table + 1 + (int)(micros() >> 4) % (pinball::N_TABLES - 1)) % pinball::N_TABLES;
+  }
+  lastTable = table;
+  pinball::init(progLevel(GM_PINBALL), micros(), table);
   ended = false; good = false; lastResult = 0;
+  Serial.printf("Pinball: level %d, table %d\n", progLevel(GM_PINBALL), table);
 }
 
-// Reward after a win: the dog gnaws a bone (as in the Dig game), as many bones at the top as stars
+// Reward after a win: the shared celebration (celebrate.cpp), the dog gnaws the won bone in it
 void drawGood(uint32_t now) {
-  int k = (now - goodSince) / 110;
-  int f = k < 5 ? k : 5 + (k - 5) % 12;
-  gfxSprite(DOGBONE_bits, DOGBONE_W, DOGBONE_H, f, 64 - 24, 123 - DOGBONE_H + 1, false);
-  u8g2.drawHLine(0, 123, 128);
-  int n = pinball::stars();
-  for (int i = 0; i < n && i < 3; i++) {
-    int cx = 64 + (i * 2 - (n - 1)) * 14;
-    drawBoneFloor(cx, 30 + ((k + i) % 4 == 0 ? -1 : 0));
-  }
-  drawSparkle(18 + (k & 3) * 2, 56, k);
-  drawSparkle(110 - (k & 3) * 2, 60, k + 2);
+  celScene((now - goodSince) / CEL_FRAME_MS, 122, true);
 }
 
 }  // namespace
@@ -117,11 +114,12 @@ bool pinballTick(uint8_t) {
     if (c == 'g') pinball::debugEnd(true);
     else if (c == 'b') pinball::debugEnd(false);
     else if (c == 'n') newGame();
+    else if (c == 'm') newGame((pinball::table() + 1) % pinball::N_TABLES);   // next table
     else if (c == 't') Serial.printf("Pinball: tilt %.2f zero %.2f, ball (%.0f, %.0f), bones %d, balls %d\n", txF, tx0, pinball::ballX(), pinball::ballY(), pinball::bonesLeft(), pinball::ballsLeft());
   }
 
   if (good) {                                // reward after a win
-    if (now - goodSince >= GOOD_MS) { setClock(400000); return false; }
+    if (now - goodSince >= CEL_SCENE_MS) { setClock(400000); return false; }
     u8g2.clearBuffer();
     u8g2.setDrawColor(1);
     drawGood(now);
@@ -145,7 +143,7 @@ bool pinballTick(uint8_t) {
   fastSendBuffer(u8g2.getBufferPtr());
   stats.add("Pinball", now, m1 - m0, m2 - m1, micros() - m2);
   if (pinball::finished()) {
-    if (pinball::won()) { good = true; goodSince = now; soundPlay(SND_PARTY); }
+    if (pinball::won()) { good = true; goodSince = now; celRoll(); soundPlay(SND_PARTY); }
     else { setClock(400000); return false; }
   }
   return true;

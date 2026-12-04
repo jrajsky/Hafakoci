@@ -4,6 +4,7 @@
 //   sand_host play [level]      a / d = dog left / right, arrows left / right = tilt the box by 15 deg, arrow down = straighten,
 //                                r = again, n = next level, q = quit
 //   sand_host solve [level] [depth]   solver: checks that the level can be finished and prints the solution
+//   sand_host nosand [level] [depth]  the same with all sand removed: must NOT find a solution (the level needs the sand)
 //   sand_host keys out.bin level every "script"   script: L8 R8 (walk), > < (tilt by 45 deg), } { (by 15 deg), | (straighten), _ (lay flat), .30 (wait); frames -> tools/host/road_view.py
 #include "games/dig/sand_core.h"
 #include <cstdio>
@@ -108,14 +109,19 @@ static bool macro(int a) {                     // 0..6 tilts, 7 walk left, 8 rig
   }
   return false;
 }
-static int solve(int level, int maxDepth) {
+static int solve(int level, int maxDepth, bool noSand = false) {
   static const char* NAME[9] = {"> .130 < .50", "< .130 > .50", "> > .130 < < .50", "< < .130 > > .50", "> > > .130 < < < .50", "< < < .130 > > > .50", "> > > > .130 | .50", "L220", "R220"};
   struct Node { std::vector<uint8_t> snap; std::string path; int depth; bool tilted; };
   std::vector<Node> q;
   std::unordered_set<uint32_t> seen;
   init(level);
   Node n0{std::vector<uint8_t>(snapSize()), "", 0, false};
-  save(n0.snap.data()); q.push_back(n0); seen.insert(stateKey());
+  save(n0.snap.data());
+  if (noSand) {                                // the grid is the first member of the snapshot (64x64 cells, 2 = sand): take all sand away
+    for (int i = 0; i < 64 * 64; i++) if (n0.snap[i] == 2) n0.snap[i] = 0;
+    load(n0.snap.data());
+  }
+  q.push_back(n0); seen.insert(stateKey());
   for (size_t h = 0; h < q.size() && q.size() < 6000; h++) {
     Node cur = q[h];
     if (cur.depth >= maxDepth) continue;
@@ -123,12 +129,14 @@ static int solve(int level, int maxDepth) {
       load(cur.snap.data());
       bool w = macro(a);
       std::string path = cur.path + (cur.path.empty() ? "" : " ") + NAME[a];
+      if (w && noSand) { printf("level %d: SOLVABLE WITHOUT SAND: \"%s\"\n", level + 1, path.c_str()); return cur.depth + 1; }
       if (w) { printf("level %d: solution in %d steps%s: \"%s\"\n", level + 1, cur.depth + 1, (cur.tilted || a < 7) ? "" : " (WITHOUT SAND!)", path.c_str()); return cur.depth + 1; }
       if (!seen.insert(stateKey()).second) continue;
       Node nn{std::vector<uint8_t>(snapSize()), path, cur.depth + 1, cur.tilted || a < 7};
       save(nn.snap.data()); q.push_back(nn);
     }
   }
+  if (noSand) { printf("level %d: without sand unsolvable, ok (%zu states)\n", level + 1, q.size()); return 0; }
   printf("level %d: solution NOT FOUND (%zu states)\n", level + 1, q.size());
   return 0;
 }
@@ -138,6 +146,11 @@ int main(int argc, char** argv) {
   if (!strcmp(mode, "solve")) {
     int from = argc > 2 ? atoi(argv[2]) - 1 : 0, to = argc > 2 ? from + 1 : levels();
     for (int l = from; l < to; l++) solve(l, argc > 3 ? atoi(argv[3]) : 6);
+    return 0;
+  }
+  if (!strcmp(mode, "nosand")) {               // the level must not be solvable when its sand is removed
+    int from = argc > 2 ? atoi(argv[2]) - 1 : 0, to = argc > 2 ? from + 1 : levels();
+    for (int l = from; l < to; l++) solve(l, argc > 3 ? atoi(argv[3]) : 4, true);
     return 0;
   }
   if (!strcmp(mode, "play")) return play(argc > 2 ? atoi(argv[2]) - 1 : 0);

@@ -74,8 +74,6 @@ constexpr int BLEH_FIRST = 12, BLEH_N = 6;   // DOGBOWL frames with the "yuck" r
 constexpr int CAT_CX     = 8;               // centre of the cat's body (tail off the display on the left)
 constexpr int BIG_X      = (128 - CAKEBIG_W) / 2, BIG_Y = 4;   // big icon at the top centre of the display
 
-const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                              "..##.##..", ".##...##.", ".#.....#."};
 
 enum Kind : uint8_t { EGG, MILK, BUTTER, SUGAR, MOUSE, BONE, ONION, PICKLE, KIND_N };
 constexpr int GOOD_N = MOUSE;
@@ -518,8 +516,8 @@ void drawEndGood() {
     int t = pt - T_HAPPY, k = t * 2 / 3;      // frame every ~90 ms (steps of 60 ms)
     int s = min(t, HAPPY_SLIDE);              // from the eating positions to the display centre
     int cx = END_CAT_X + (HAPPY_CAT_X - END_CAT_X) * s / HAPPY_SLIDE, dx = END_DOG_X + (HAPPY_DOG_X - END_DOG_X) * s / HAPPY_SLIDE;
-    celCatDraw(k, cx, FLOOR_Y);
-    celDogDraw(k, dx, FLOOR_Y);
+    if (celPair()) celPairDraw(k, HAPPY_CAT_X, HAPPY_DOG_X, FLOOR_Y);   // joint clip: no slide, it starts right in the middle
+    else { celCatDraw(k, cx, FLOOR_Y); celDogDraw(k, dx, FLOOR_Y); }
   } else {
     int who = (eater < 0) ? -1 : (eater % 2 == 0) ? endFirst : 1 - endFirst;   // 0 cat, 1 dog
     int cf = (who == 0) ? min(ef, CATEAT_FRAMES - 1) : 0, df = (who == 1) ? ef : 0;
@@ -527,12 +525,6 @@ void drawEndGood() {
     drawFrameHalo(DOGEAT_bits, DOGEAT_W, DOGEAT_H, df, END_DOG_X - END_DOG_CX, FLOOR_Y - DOGEAT_H + 1);
   }
   u8g2.drawHLine(0, FLOOR_Y, 128);
-  if (happy) {
-    int stars = MAX_RUINED - ruined;
-    int shown = min(stars, (pt - T_HAPPY) / 8 + 1);
-    int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-    for (int i = 0; i < shown; i++) drawPic(P_STAR, 9, x0 + i * 15, 20);
-  }
 }
 
 // Spoiled ending: the same cake as in the happy ending (3 tiers + candle), but it stinks. A foreign bad dog (Pixellab) runs in,

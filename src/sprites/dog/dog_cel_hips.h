@@ -1,5 +1,5 @@
 #pragma once
-// DOGCELHIPS: 12 frames, 1-bit XBM (lit = body), Kocicka v2 from Pixellab clip dog_hips frames 0-11 (see assets/README.md)
+// DOGCELHIPS: 12 frames, 1-bit XBM (lit = body), Pixellab from Pixellab clip dog_hips frames 0-11 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int DOGCELHIPS_W = 29;

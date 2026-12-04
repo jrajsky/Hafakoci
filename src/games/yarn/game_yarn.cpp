@@ -13,8 +13,7 @@
 #include "sprites/ui/pl_gameicons.h"
 #include "games/game_prog.h"
 #include "games/yarn/yarn_cactus.h"   // cactus (Pixellab + a hand-drawn arm, tools/sprites/yarn_cactus.py)
-#include "sprites/cat/cat_yarn_v2.h"     // good ending: the cat plays with the yarn ball
-#include "room/celebrate.h"           // good ending: the dog rejoices seen from the front (various moves)
+#include "room/celebrate.h"           // good ending: the shared celebration
 #include "core/energy.h"           // dog energy: at 0 % the next win ends the game
 
 namespace {
@@ -44,10 +43,13 @@ constexpr int   FALL_TICKS   = 9;           // fall into a hole
 constexpr int   FINISH_TICKS = 22, GOOD_TICKS = 90;
 constexpr int   THREAD_MAX   = 300;         // thread points (about 3 px apart)
 constexpr int   MAX_N        = 6;
+constexpr int   MARK_MS      = 1800;        // start marker: rings close in on the yarn ball after a new maze / a fall into a hole
+constexpr int   MARK_PERIOD  = 450;         // a new ring every this many ms
+constexpr int   MARK_LIFE    = 700;         // how long one ring takes to shrink onto the ball
+constexpr int   MARK_R       = 26;          // radius where a ring appears (px)
 
 constexpr int WALL = 4;                     // wall thickness (px), for collision and drawing
 constexpr int FLOOR_Y = 122;
-constexpr int GOOD_CAT_X = 46, GOOD_DOG_X = 96, DOG_JUMP_CX = 23;
 
 enum Phase : uint8_t { K_CAL, K_PLAY, K_FALL, K_FINISH, K_GOOD, K_LOSE, K_NOSENSOR };
 
@@ -69,7 +71,7 @@ float ballR = BALL_R, used, budget;           // used = distance rolled (px) = u
 float zeroX, zeroY, tiltX, tiltY;
 float calSumX, calSumY;
 int calN;
-uint32_t lastMs, lastHitMs, goodStart, dbgMs;
+uint32_t lastMs, lastHitMs, goodStart, dbgMs, markMs;
 bool dbgTilt;
 int lastResult;
 uint8_t thX[THREAD_MAX], thY[THREAD_MAX];
@@ -234,6 +236,7 @@ void resetBall() {
   thN = thHead = 0;
   gapLeft = 0;
   runLeft = random(10, 40);
+  markMs = millis();
 }
 
 // Thread length: shortest path start -> goal (BFS over cells) x BUDGET_MULT + a little extra
@@ -439,6 +442,24 @@ void drawThread() {                                        // unwound thread = d
   }
 }
 
+void drawMark(int cx, int cy) {                            // start marker: rings shrink onto the ball (black edge so they show over walls too)
+  uint32_t el = millis() - markMs;
+  if (el >= (uint32_t)MARK_MS) return;
+  int r0 = (int)lroundf(ballR) + 3;
+  for (int s = 0; s + MARK_LIFE <= MARK_MS; s += MARK_PERIOD) {   // ring started at s ms, only whole ones
+    int age = (int)el - s;
+    if (age < 0 || age >= MARK_LIFE) continue;
+    int f = age * 256 / MARK_LIFE;                           // 0 = just appeared (big), 256 = at the ball
+    f = 256 - ((256 - f) * (256 - f) >> 8);                  // slows down at the ball
+    int r = MARK_R - (MARK_R - r0) * f / 256;
+    u8g2.setDrawColor(0);
+    u8g2.drawCircle(cx, cy, r + 1);
+    if (r > 1) u8g2.drawCircle(cx, cy, r - 1);
+    u8g2.setDrawColor(1);
+    u8g2.drawCircle(cx, cy, r);
+  }
+}
+
 void drawPlay() {
   drawMaze();
   drawGoal((int)cellCx(goalCell[0]), (int)cellCy(goalCell[1]), pt);
@@ -461,23 +482,13 @@ void drawPlay() {
     int rr = (int)lroundf(ballR);
     drawBallAt((int)lroundf(px), (int)lroundf(py), max(1, rr - pt * rr / FINISH_TICKS));
   } else {
+    drawMark((int)lroundf(px), (int)lroundf(py));
     drawBallAt((int)lroundf(px), (int)lroundf(py), (int)lroundf(ballR));
   }
 }
 
-void drawGood() {
-  uint32_t el = millis() - goodStart;
-  int k = el / 90;
-  gfxSprite(CATYARN2_bits, CATYARN2_W, CATYARN2_H, (el / 100) % CATYARN2_FRAMES, GOOD_CAT_X - CATYARN2_CX, FLOOR_Y - CATYARN2_H + 1);
-  celDogDraw(k, GOOD_DOG_X, FLOOR_Y);
-  u8g2.drawHLine(0, FLOOR_Y, 128);
-  drawSparkle(71 + 14 - (k & 3) * 3, FLOOR_Y - 30, k);
-  drawSparkle(71 - 16 + (k & 3) * 2, FLOOR_Y - 20, k + 2);
-  static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                       "..##.##..", ".##...##.", ".#.....#."};
-  int stars = fishGot >= 7 ? 3 : fishGot >= 4 ? 2 : 1, shown = min(stars, (int)(el / 500) + 1);   // stars by the fish collected
-  int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-  for (int i = 0; i < shown; i++) gfxPic(P_STAR, 9, x0 + i * 15, 16);
+void drawGood() {                            // the shared celebration (celebrate.cpp; was the cat with the yarn ball + the dog)
+  celScene((millis() - goodStart) / CEL_FRAME_MS);
 }
 
 void setClock(uint32_t hz) {

@@ -94,7 +94,7 @@ def main():
     w, h, n = x1 - x0, y1 - y0, len(bits)
     crop = [[r[x0:x1] for r in f[y0:y1]] for f in bits]
     rb = (w + 7) // 8
-    o = f'#pragma once\n// {pre}: {n} frames, 1-bit XBM (lit = body), Kocicka v2 from {(os.path.relpath(d) if not os.path.relpath(d).startswith("..") else "Pixellab clip " + os.path.basename(os.path.normpath(d)))} frames {sel} (see assets/README.md)\n#include <Arduino.h>\n\n'
+    o = f'#pragma once\n// {pre}: {n} frames, 1-bit XBM (lit = body), {'Kocicka v2' if pre.startswith('CAT') else 'Pixellab'} from {(os.path.relpath(d) if not os.path.relpath(d).startswith("..") else "Pixellab clip " + os.path.basename(os.path.normpath(d)))} frames {sel} (see assets/README.md)\n#include <Arduino.h>\n\n'
     o += f'constexpr int {pre}_W = {w};\nconstexpr int {pre}_H = {h};\nconstexpr int {pre}_FRAMES = {n};\nconstexpr int {pre}_CX = {cx};\n'
     o += f'const unsigned char {pre}_bits[] PROGMEM = {{\n'
     for f in crop:

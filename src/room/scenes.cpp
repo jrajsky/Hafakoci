@@ -402,8 +402,8 @@ bool sGreet(bool nap) {
   if (t == 0) find0 = nap && (int)(esp_random() % 100) < NAP_FIND_PCT;
   begin();
   if (find0 && t >= T_FIND) { drawFind(pet.finds, 96, FLOOR_Y); drawSparkle(96, FLOOR_Y - 14, t); }
-  celCatDraw(ticksToFrame(t, 90), 30, FLOOR_Y);
-  celDogDraw(ticksToFrame(t, 90), 64, FLOOR_Y);
+  if (celPair()) celPairDraw(ticksToFrame(t, 90), 30, 64, FLOOR_Y);
+  else { celCatDraw(ticksToFrame(t, 90), 30, FLOOR_Y); celDogDraw(ticksToFrame(t, 90), 64, FLOOR_Y); }
   heartsRising(64, FLOOR_Y - 70, t / 2);
   finish();
   if (t == 0) soundPlay(SND_PARTY);

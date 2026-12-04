@@ -11,17 +11,17 @@
 #include "core/pins.h"
 #include "core/sound.h"
 #include "room/gfx.h"
+#include "room/celebrate.h"
 #include "core/accel.h"
 #include "games/dig/sand_core.h"
 #include "sprites/ui/pl_gameicons.h"
-#include "sprites/dog/dog_bone.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
 namespace {
 
 constexpr int LEVELS_PER_GAME = 3;           // reward and end after this many levels
-constexpr uint32_t GOOD_MS = 4800, WIN_MS = 1200;
+constexpr uint32_t WIN_MS = 1200;
 constexpr float TILT_EMA = 0.35f;            // accelerometer smoothing
 
 enum Phase : uint8_t { D_PLAY, D_WIN, D_GOOD };
@@ -62,17 +62,8 @@ void readTilt() {
   else { tgx = (int)(gxF * 256); tgy = (int)(gyF * 256); }
 }
 
-void drawGood(uint32_t now) {
-  int k = (now - phaseStart) / 110;
-  int f = k < 5 ? k : 5 + (k - 5) % 12;
-  gfxSprite(DOGBONE_bits, DOGBONE_W, DOGBONE_H, f, 64 - 24, 123 - DOGBONE_H + 1, false);
-  u8g2.drawHLine(0, 123, 128);
-  for (int i = 0; i < wonCount && i < 3; i++) {
-    int cx = 64 + (i * 2 - (min(wonCount, 3) - 1)) * 14;
-    drawBoneFloor(cx, 30 + ((k + i) % 4 == 0 ? -1 : 0));
-  }
-  drawSparkle(18 + (k & 3) * 2, 56, k);
-  drawSparkle(110 - (k & 3) * 2, 60, k + 2);
+void drawGood(uint32_t now) {                 // reward: the shared celebration (celebrate.cpp), the dog gnaws the won bone in it
+  celScene((now - phaseStart) / CEL_FRAME_MS, 122, true);
 }
 
 void dumpFrame() {
@@ -157,10 +148,10 @@ bool digTick(uint8_t) {
   } else if (phase == D_WIN) {
     sandcore::step(false, false, 0, 0);      // only the frame blinking
     if (now - phaseStart >= WIN_MS) {
-      if (wonCount >= LEVELS_PER_GAME) { phase = D_GOOD; phaseStart = now; soundPlay(SND_PARTY); }
+      if (wonCount >= LEVELS_PER_GAME) { phase = D_GOOD; phaseStart = now; celRoll(); soundPlay(SND_PARTY); }
       else startLevel();
     }
-  } else if (now - phaseStart >= GOOD_MS) {
+  } else if (now - phaseStart >= CEL_SCENE_MS) {
     setClock(400000);
     lastResult = 2;
     return false;

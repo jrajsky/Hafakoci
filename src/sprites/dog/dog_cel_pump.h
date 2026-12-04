@@ -1,5 +1,5 @@
 #pragma once
-// DOGCELPUMP: 12 frames, 1-bit XBM (lit = body), Kocicka v2 from Pixellab clip dog_pump frames 0-11 (see assets/README.md)
+// DOGCELPUMP: 12 frames, 1-bit XBM (lit = body), Pixellab from Pixellab clip dog_pump frames 0-11 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int DOGCELPUMP_W = 39;

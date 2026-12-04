@@ -167,8 +167,6 @@ void drawPic(const char* const* rows, int n, int x, int y) {
     for (int i = 0; rows[j][i]; i++)
       if (rows[j][i] == '#') u8g2.drawPixel(x + i, y + j);
 }
-const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                              "..##.##..", ".##...##.", ".#.....#."};
 
 void drawCat() {
   int x = CAT_CX - CATH_CX, y = FLOOR_Y - CATH_H + 1;
@@ -560,13 +558,10 @@ void drawGood() {
   drawBasket();
   int s = min(pt, GOOD_SLIDE), k = pt * 2 / 3;
   int cx = lerpi(CAT_CX, GOOD_CAT_X, s, GOOD_SLIDE), dx = lerpi(SLOT_CX[dogSlot], GOOD_DOG_X, s, GOOD_SLIDE);
-  celCatDraw(k, cx, FLOOR_Y);
-  celDogDraw(k, dx, FLOOR_Y);
+  if (celPair()) celPairDraw(k, GOOD_CAT_X, GOOD_DOG_X, FLOOR_Y);   // joint clip: no slide, it starts right in the middle
+  else { celCatDraw(k, cx, FLOOR_Y); celDogDraw(k, dx, FLOOR_Y); }
   for (int i = 0; i < splatN; i++) drawSplatStatic(splatX[i]);
   u8g2.drawHLine(0, FLOOR_Y, 128);
-  int stars = MAX_RUINED - ruined, shown = min(stars, pt / 8 + 1);
-  int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-  for (int i = 0; i < shown; i++) drawPic(P_STAR, 9, x0 + i * 15, 34);
   drawHud();
 }
 

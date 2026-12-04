@@ -10,6 +10,7 @@
 #include "core/accel.h"
 #include "games/game_prog.h"
 #include "games/game_stats.h"
+#include "room/celebrate.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
@@ -18,7 +19,9 @@ namespace {
 float tx0, ty0, txF, tyF;                    // tilt zero and smoothed tilt (g)
 int zeroN;                                   // how many more reads to average into the zero
 uint32_t allSince, midSince;
-bool ended;
+bool ended, celOn;
+uint32_t winAt;                              // when the kite reached the sun (0 = not yet)
+constexpr uint32_t WIN_SUN_MS = 1800;        // the laughing sun shows this long, then the celebration
 int lastResult;
 GameStats stats;
 
@@ -41,7 +44,7 @@ void readTilt() {
 }  // namespace
 
 void kiteStart() {
-  lastResult = 0; allSince = midSince = 0; ended = false;
+  lastResult = 0; allSince = midSince = 0; ended = false; celOn = false; winAt = 0;
   txF = tyF = 0;
   zero();
   if (!accelOk()) Serial.println("Kite: accelerometer not found, buttons 1 / 3 = left / right");
@@ -68,7 +71,7 @@ bool kiteTick(uint8_t) {
   while (Serial.available()) {               // debugging (D / P = display preview is handled by main.cpp)
     int c = Serial.read();
     if (c == 'g') kite::debugEnd();
-    else if (c == 'n') { kite::init(progLevel(GM_KITE), micros()); ended = false; }
+    else if (c == 'n') { kite::init(progLevel(GM_KITE), micros()); ended = celOn = false; winAt = 0; }
     else if (c == 't') Serial.printf("Kite: tilt (%.2f, %.2f) zero (%.2f, %.2f)\n", txF, tyF, tx0, ty0);
   }
 
@@ -97,6 +100,16 @@ bool kiteTick(uint8_t) {
     Serial.printf("Kite: end, stars %d, falls %d, bows %d/%d\n", kite::stars(), falls, kite::bowsGot(), kite::bowsTotal());
   }
 
+  if (kite::ending() && !winAt) winAt = now;
+  if (winAt && now - winAt >= WIN_SUN_MS) {   // after the sun: the dog and the cat celebrate on the ground (celebrate.cpp)
+    uint32_t t = now - winAt - WIN_SUN_MS;
+    if (!celOn) { celOn = true; celRoll(); soundPlay(SND_PARTY); }
+    u8g2.clearBuffer();
+    celScene(t / CEL_FRAME_MS);
+    fastSendBuffer(u8g2.getBufferPtr());
+    if (t >= CEL_SCENE_MS) { if (!ended) lastResult = 2; setClock(400000); return false; }
+    return true;
+  }
   kite::draw(u8g2.getBufferPtr());
   uint32_t m2 = micros();
   fastSendBuffer(u8g2.getBufferPtr());
