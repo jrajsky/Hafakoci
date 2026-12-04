@@ -11,6 +11,7 @@
 #include "games/game_prog.h"
 #include "core/sound.h"
 #include "room/gfx.h"
+#include "room/celebrate.h"
 #include "sprites/ui/pl_gameicons.h"
 #include "sprites/cat/cat_hello.h"
 #include "games/tower/cat_toss_v3b.h"
@@ -26,10 +27,8 @@
 #include "games/tower/cat_tower_ears.h"
 #include "games/tower/cat_tower_hips.h"
 #include "games/tower/cat_tower_shoulders.h"
-#include "sprites/cat/cat_yarn_v2.h"
 #include "sprites/dog/dog_idle.h"
 #include "games/tower/dog_toss.h"
-#include "sprites/dog/dog_bone.h"
 
 namespace {
 
@@ -75,7 +74,6 @@ constexpr int   MAX_STEPS   = 2;             // physics steps per frame at most
 constexpr float REST_V      = 0.3f, REST_W = 0.3f;    // below what speed the book is "at rest"
 constexpr float WIN_REST_S  = 1.8f;          // the tower must stand this long at the shelf level (the countdown shows it)
 constexpr int   FUSE_TICKS  = 6;             // countdown ticks while the goal line fills (rising pitch)
-constexpr int   GOOD_MS     = 4200;
 constexpr uint8_t KIND_STATIC = 255;         // stool and shelf (do not draw as a book)
 
 struct Shape { float w, h; };
@@ -384,24 +382,8 @@ void readTilt(float dt) {
   }
 }
 
-void drawGood(uint32_t now) {                 // reward: the dog gnaws a bone / the cat plays with the yarn ball
-  uint32_t el = now - goodStart;
-  int k = el / 110;
-  if (who == W_DOG) {
-    int f = k < 5 ? k : 5 + (k - 5) % 12;
-    gfxSprite(DOGBONE_bits, DOGBONE_W, DOGBONE_H, f, 64 - 24, FLOOR_Y - DOGBONE_H + 1, false);
-  } else {
-    gfxSprite(CATYARN2_bits, CATYARN2_W, CATYARN2_H, (el / 100) % CATYARN2_FRAMES, 64 - CATYARN2_CX, FLOOR_Y - CATYARN2_H + 1);    // the cat plays with the yarn ball (the ball is in the sprite)
-  }
-  u8g2.drawHLine(0, FLOOR_Y + 1, 128);
-  drawSparkle(24 + (k & 3) * 2, 40, k);
-  drawSparkle(104 - (k & 3) * 2, 52, k + 2);
-  drawSparkle(64, 18 + (k & 3) * 2, k + 1);
-  static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                       "..##.##..", ".##...##.", ".#.....#."};
-  int stars = fallen <= 1 ? 3 : fallen <= 4 ? 2 : 1, shown = min(stars, (int)(el / 500) + 1);   // stars by fallen books
-  int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-  for (int i = 0; i < shown; i++) gfxPic(P_STAR, 9, x0 + i * 15, 4);
+void drawGood(uint32_t now) {                 // reward: the shared celebration (celebrate.cpp); the dog gnaws the won bone in it
+  celScene((now - goodStart) / CEL_FRAME_MS, FLOOR_Y, who == W_DOG);
 }
 
 }  // namespace
@@ -484,8 +466,8 @@ bool towerTick(uint8_t pressed) {
     } else restFor = 0;
     if (restFor >= WIN_REST_S) { phase = V_WIN; goodStart = now; soundPlay(SND_WIN); progAdjust(GM_TOWER, fallen <= 2 ? 1 : fallen >= 7 ? -1 : 0); }
   } else if (phase == V_WIN) {
-    if (now - goodStart > 700) { phase = V_GOOD; goodStart = now; soundPlay(SND_PARTY); }
-  } else if (now - goodStart >= GOOD_MS) {
+    if (now - goodStart > 700) { phase = V_GOOD; goodStart = now; celRoll(); soundPlay(SND_PARTY); }
+  } else if (now - goodStart >= CEL_SCENE_MS) {
     setClock(400000);
     lastResult = 2;
     return false;

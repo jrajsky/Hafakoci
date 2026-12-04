@@ -160,17 +160,6 @@ DogView dogView() {
 
 void blitDog(const DogView& v, int frame, int cx, int by) { blitBits(v.bits, v.w, v.h, v.cx, v.flip, frame, cx, by); }
 
-void bigStar(int cx, int cy, int r, bool full) {   // four-pointed star (full / outline only)
-  int ri = (r * 2 + 2) / 5;
-  for (int dy = -r; dy <= r; dy++)
-    for (int dx = -r; dx <= r; dx++) {
-      int ax = abs(dx), ay = abs(dy);
-      auto in = [&](int a, int b) { return (a * r + b * ri <= r * ri) || (a * ri + b * r <= r * ri) || (a + b <= ri + 1); };
-      if (!in(ax, ay)) continue;
-      bool edge = !in(ax + 1, ay) || !in(ax, ay + 1);
-      px(cx + dx, cy + dy, full || edge);
-    }
-}
 
 int gateTop() { return GATE_Y - L->gate / 2; }
 int gateBot() { return GATE_Y + L->gate / 2; }
@@ -455,14 +444,6 @@ void draw(uint8_t* buf) {
         blitBits(sp.bits, sp.w, sp.h, sp.cx, hf, moving ? (h.anim / (h.chick ? 2 : 3)) % sp.frames : 0, (int)h.x, (int)h.y);
       }
       if (h.panic > 0 && (tick & 2)) { px((int)h.x - 6, (int)h.y - 11, true); px((int)h.x + 6, (int)h.y - 12, true); px((int)h.x, (int)h.y - 13, true); }   // feathers
-    }
-  }
-  if (phase == P_END && endTick > 20) {        // stars: earned ones full and blinking, the others only an outline
-    for (int i = 0; i < 3; i++) {
-      bool got = i < starN && endTick > 20 + (i + 1) * 14;
-      int cx = 28 + i * 22, cy = 44 - (got && (endTick / 6 + i) % 4 == 0 ? 2 : 0);
-      for (int dy = -11; dy <= 11; dy++) hline(cx - 11, cx + 11, cy + dy, false);
-      bigStar(cx, cy, 9, got);
     }
   }
 }

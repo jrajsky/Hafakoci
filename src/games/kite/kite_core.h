@@ -14,6 +14,7 @@ enum : uint32_t { EV_BOW = 1, EV_BIRD = 2, EV_FALL = 4, EV_SNAG = 8, EV_WIRE = 1
 void init(int level, uint32_t seed);           // level 0..4
 uint32_t step(int tx, bool dive);              // one TICK_MS step; tilt in g * 256 (+ = right), dive = pull in the string
 void draw(uint8_t* buf);
+bool ending();                                 // the kite reached the sun (final scene running)
 bool finished();                               // the final scene has finished
 int stars();                                   // after the end: 1..3
 int falls();                                   // how many times the kite fell to the ground

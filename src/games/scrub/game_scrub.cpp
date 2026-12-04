@@ -10,7 +10,7 @@
 #include "games/game_prog.h"
 #include "games/game_stats.h"
 #include "games/scrub/scrub_core.h"
-#include "sprites/dog/dog_small_walk.h"
+#include "room/celebrate.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
@@ -270,18 +270,6 @@ void drawRag(int x, int y) {
   u8g2.drawHLine(x - 5, y + 2, 11);
 }
 
-void bigStar(int cx, int cy, int r, bool full) {   // four-point star (filled / outline only)
-  int ri = (r * 2 + 2) / 5;
-  auto in = [&](int a, int b) { return (a * r + b * ri <= r * ri) || (a * ri + b * r <= r * ri) || (a + b <= ri + 1); };
-  for (int dy = -r; dy <= r; dy++)
-    for (int dx = -r; dx <= r; dx++) {
-      int a = abs(dx), b = abs(dy);
-      if (!in(a, b)) continue;
-      u8g2.setDrawColor(full || !in(a + 1, b) || !in(a, b + 1) ? 1 : 0);
-      u8g2.drawPixel(cx + dx, cy + dy);
-    }
-  u8g2.setDrawColor(1);
-}
 
 void drawHud() {                             // at the top: stains still remaining (filled), done = sparkle, the current one blinks
   u8g2.setDrawColor(0);
@@ -306,13 +294,7 @@ void draw() {
       int ph = (phT + k * 7) % 28;
       sparkle(10 + (k * 53) % 108, 18 + (k * 37) % 96, ph < 8 ? (ph < 4 ? ph : 8 - ph) : 0);
     }
-    if (phT > 30)
-      for (int i = 0; i < 3; i++) {
-        bool got = i < starN && phT > 30 + (i + 1) * 14;
-        bigStar(40 + i * 24, 46 - (got && (phT / 6 + i) % 4 == 0 ? 2 : 0), 9, got);
-      }
-    int hop = (phT / 4) % 4;                 // the dog hops
-    u8g2.drawXBMP(CX - DOGSMALLWALK_W / 2, 84 - (hop == 1 || hop == 2 ? 4 : 0), DOGSMALLWALK_W, DOGSMALLWALK_H, DOGSMALLWALK_bits);
+    celScene(phT * SCRUB_TICK_MS / CEL_FRAME_MS);  // the dog and the cat celebrate (celebrate.cpp; was the small dog hopping)
     drawHud();
     return;
   }
@@ -357,6 +339,7 @@ void finishGame(bool debug) {
   if (!debug) progAdjust(GM_SCRUB, starN == 3 ? 1 : playS > 3 * par ? -1 : 0);
   Serial.printf("Scrub: end, %.0f s (%d s for 3 stars), stars %d\n", playS, par, starN);
   phase = P_END; phT = 0;
+  celRoll();
   soundPlay(SND_WIN);
 }
 

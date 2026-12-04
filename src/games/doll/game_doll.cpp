@@ -18,6 +18,7 @@
 #include "games/doll/doll_sniff.h"
 #include "games/doll/doll_cheer.h"
 #include "games/doll/doll_laugh.h"
+#include "room/celebrate.h"
 
 namespace {
 
@@ -34,7 +35,7 @@ const Level LEVELS[PROG_LEVELS] = {
 constexpr int FLOOR = 110;                   // y of the floor (below it a strip with the delivered toys)
 constexpr int SPEED = 2;                     // px per step
 constexpr int REACH = 14;                    // how far from the centre of a hiding place the dog can still open it
-constexpr int INTRO_T = 80, OPEN_T = 24, GIVE_T = 30, END_T = 130;
+constexpr int INTRO_T = 80, OPEN_T = 24, GIVE_T = 30, END_T = CEL_SCENE_MS / DOLL_TICK_MS;
 constexpr int PLAY_HINT_T = 50, PLAY_MAX_T = 260;   // playing with a toy: shake hint after 2.5 s, he stops by himself after 13 s
 constexpr int SHAKE_LSB = 5000;              // change of acceleration between steps (sum of 3 axes, 16384 = 1 g) that counts as a shake
 constexpr int LIGHT_R = 36, DOLL_LIGHT_R = 20;
@@ -216,6 +217,7 @@ void finishGame(bool debug) {
   if (!debug) progAdjust(GM_DOLL, starN == 3 ? 1 : misses > 3 * nSp ? -1 : 0);
   Serial.printf("Doll: end, useless openings %d (3 stars up to %d), stars %d\n", misses, nSp, starN);
   phase = P_END; phT = 0; carried = -1; mouseToy = -1;
+  celRoll();
   dogX = dollX - 26; dogDir = 1;
   soundPlay(SND_WIN);
 }
@@ -314,7 +316,7 @@ void stepGame(bool left, bool right, bool act, bool anyPress) {
       }
       break;
     case P_END:
-      if (phT == 50) soundPlay(SND_PARTY);
+      if (phT == 16) soundPlay(SND_PARTY);   // after SND_WIN
       break;
   }
   mouseStep();
@@ -353,18 +355,6 @@ void drawDog(int sx, int lift) {
   gfxSprite(DOGSMALLWALK_bits, DOGSMALLWALK_W, DOGSMALLWALK_H, fr, sx - DOGSMALLWALK_W / 2, FLOOR - DOGSMALLWALK_H + 1 - lift, dogDir > 0, true);
 }
 
-void bigStar(int cx, int cy, int r, bool full) {   // four-point star (filled / outline only), as in Scrub
-  int ri = (r * 2 + 2) / 5;
-  auto in = [&](int a, int b) { return (a * r + b * ri <= r * ri) || (a * ri + b * r <= r * ri) || (a + b <= ri + 1); };
-  for (int dy = -r; dy <= r; dy++)
-    for (int dx = -r; dx <= r; dx++) {
-      int a = abs(dx), b = abs(dy);
-      if (!in(a, b)) continue;
-      u8g2.setDrawColor(full || !in(a + 1, b) || !in(a, b + 1) ? 1 : 0);
-      u8g2.drawPixel(cx + dx, cy + dy);
-    }
-  u8g2.setDrawColor(1);
-}
 
 void darken(int lx, int ly) {                // darkness: only the flashlight circle and a small circle at the doll light up
   uint8_t* fb = u8g2.getBufferPtr();
@@ -413,19 +403,8 @@ void drawIntro() {                           // outdoors: the doll sits in the g
   if (phT > 62) pic(HEART, 6, 105, FLOOR - 46 - (phT - 62) / 3);
 }
 
-void drawEnd() {
-  u8g2.drawHLine(0, FLOOR, 128);
-  int c = 64 - dollX;                        // doll in the middle
-  drawDoll(dollX + c, FLOOR, 2);
-  pic(CAT, 16, catX + c + 2, FLOOR - 16 - ((phT / 5) % 2 ? 0 : 2));
-  walkPh = 0; dogDir = 1;
-  drawDog(dollX - 26 + c, (phT / 5) % 2 ? 3 : 0);
-  if ((phT / 3) % 5 != 4) pic(HEART, 6, 61, FLOOR - 46 - (phT / 4) % 3);
-  for (int i = 0; i < 3; i++) {
-    bool got = i < starN && phT > 24 + (i + 1) * 14;
-    bigStar(40 + i * 24, 36 - (got && (phT / 6 + i) % 4 == 0 ? 2 : 0), 9, got);
-  }
-  for (int i = 0; i < L.toys; i++) blit(order[i], 64 - L.toys * 7 + i * 14 + 7, 125, false, false, true);
+void drawEnd() {                             // the shared celebration (celebrate.cpp; was the laughing doll with the small dog and cat)
+  celScene(phT * DOLL_TICK_MS / CEL_FRAME_MS);
 }
 
 void draw() {

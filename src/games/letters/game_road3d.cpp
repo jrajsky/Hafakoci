@@ -307,15 +307,6 @@ void drawWordHud(bool wave) {
 
 void drawHud() {
   drawWordHud(phase == PH_PARTY);
-  if (phase == PH_PARTY) {                       // stars by the collected bones
-    static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                         "..##.##..", ".##...##.", ".#.....#."};
-    int all = bonesGot + bonesMissed;
-    int stars = bonesGot * 3 >= all * 2 ? 3 : bonesGot * 3 >= all ? 2 : 1, shown = min(stars, (int)((millis() - phaseStart) / 500) + 1);
-    int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-    for (int i = 0; i < shown; i++)
-      for (int j = 0; j < 9; j++) for (int k = 0; k < 9; k++) if (P_STAR[j][k] == '#') u8g2.drawPixel(x0 + i * 15 + k, 32 + j);
-  }
   drawDog();
 }
 

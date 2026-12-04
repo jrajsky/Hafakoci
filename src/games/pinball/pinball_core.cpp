@@ -525,17 +525,6 @@ const char* const CAT[] = {          // cat head 17 x 14
 const char* const MOUSE[] = {        // mouse 12 x 7, looks left
   ".##.........", ".###........", "##########..", "#.#########.", "##########.#", ".########..#", "..#.#.......", nullptr};
 
-void bigStar(int cx, int cy, int r, bool full) {   // four-point star (filled / outline only), the same as in the Hens game
-  int ri = (r * 2 + 2) / 5;
-  for (int dy = -r; dy <= r; dy++)
-    for (int dx = -r; dx <= r; dx++) {
-      int ax = abs(dx), ay = abs(dy);
-      auto in = [&](int a, int b) { return (a * r + b * ri <= r * ri) || (a * ri + b * r <= r * ri) || (a + b <= ri + 1); };
-      if (!in(ax, ay)) continue;
-      bool edge = !in(ax + 1, ay) || !in(ax, ay + 1);
-      px(cx + dx, cy + dy, full || edge);
-    }
-}
 
 // bone: centre, angle, half length; thick body + two knobs at each end
 void drawBone(float cx, float cy, float deg, float half) {
@@ -681,11 +670,6 @@ void drawHud() {
 void drawWinScene() {
   clipTop = 0; gy = 0;
   memset(fb, 0, 2048);
-  if (endTick > 8) for (int i = 0; i < 3; i++) {  // stars: earned ones are filled and blink, the others only outline
-    bool gotS = i < starN && endTick > 8 + (i + 1) * 12;
-    int cx = 24 + i * 40, cy = 32 - (gotS && (endTick / 6 + i) % 4 == 0 ? 2 : 0);
-    bigStar(cx, cy, 10, gotS);
-  }
   int n = nBones, step = n > 6 ? 14 : 18;         // all bones in a row
   for (int i = 0; i < n; i++) {
     int cx = 64 + (int)((i - (n - 1) / 2.0f) * step), cy = 62 - (((endTick / 5) + i) % 6 == 0 ? 2 : 0);

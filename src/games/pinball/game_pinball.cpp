@@ -12,13 +12,12 @@
 #include "games/game_prog.h"
 #include "games/game_stats.h"
 #include "room/gfx.h"
-#include "sprites/dog/dog_bone.h"
+#include "room/celebrate.h"
 
 extern U8G2_SH1107_128X128_F_HW_I2C u8g2;
 
 namespace {
 
-constexpr uint32_t GOOD_MS = 4800;           // how long the dog gnaws the bone after a win
 constexpr float TILT_EMA = 0.4f;             // tilt smoothing
 constexpr float TILT_DRIFT = 0.04f;          // while the ball waits, the tilt zero slowly drifts to how the box is currently held
 
@@ -72,19 +71,9 @@ void newGame() {
   ended = false; good = false; lastResult = 0;
 }
 
-// Reward after a win: the dog gnaws a bone (as in the Dig game), as many bones at the top as stars
+// Reward after a win: the shared celebration (celebrate.cpp), the dog gnaws the won bone in it
 void drawGood(uint32_t now) {
-  int k = (now - goodSince) / 110;
-  int f = k < 5 ? k : 5 + (k - 5) % 12;
-  gfxSprite(DOGBONE_bits, DOGBONE_W, DOGBONE_H, f, 64 - 24, 123 - DOGBONE_H + 1, false);
-  u8g2.drawHLine(0, 123, 128);
-  int n = pinball::stars();
-  for (int i = 0; i < n && i < 3; i++) {
-    int cx = 64 + (i * 2 - (n - 1)) * 14;
-    drawBoneFloor(cx, 30 + ((k + i) % 4 == 0 ? -1 : 0));
-  }
-  drawSparkle(18 + (k & 3) * 2, 56, k);
-  drawSparkle(110 - (k & 3) * 2, 60, k + 2);
+  celScene((now - goodSince) / CEL_FRAME_MS, 122, true);
 }
 
 }  // namespace
@@ -121,7 +110,7 @@ bool pinballTick(uint8_t) {
   }
 
   if (good) {                                // reward after a win
-    if (now - goodSince >= GOOD_MS) { setClock(400000); return false; }
+    if (now - goodSince >= CEL_SCENE_MS) { setClock(400000); return false; }
     u8g2.clearBuffer();
     u8g2.setDrawColor(1);
     drawGood(now);
@@ -145,7 +134,7 @@ bool pinballTick(uint8_t) {
   fastSendBuffer(u8g2.getBufferPtr());
   stats.add("Pinball", now, m1 - m0, m2 - m1, micros() - m2);
   if (pinball::finished()) {
-    if (pinball::won()) { good = true; goodSince = now; soundPlay(SND_PARTY); }
+    if (pinball::won()) { good = true; goodSince = now; celRoll(); soundPlay(SND_PARTY); }
     else { setClock(400000); return false; }
   }
   return true;

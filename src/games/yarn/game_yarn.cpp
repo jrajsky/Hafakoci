@@ -13,8 +13,7 @@
 #include "sprites/ui/pl_gameicons.h"
 #include "games/game_prog.h"
 #include "games/yarn/yarn_cactus.h"   // cactus (Pixellab + a hand-drawn arm, tools/sprites/yarn_cactus.py)
-#include "sprites/cat/cat_yarn_v2.h"     // good ending: the cat plays with the yarn ball
-#include "room/celebrate.h"           // good ending: the dog rejoices seen from the front (various moves)
+#include "room/celebrate.h"           // good ending: the shared celebration
 #include "core/energy.h"           // dog energy: at 0 % the next win ends the game
 
 namespace {
@@ -51,7 +50,6 @@ constexpr int   MARK_R       = 26;          // radius where a ring appears (px)
 
 constexpr int WALL = 4;                     // wall thickness (px), for collision and drawing
 constexpr int FLOOR_Y = 122;
-constexpr int GOOD_CAT_X = 46, GOOD_DOG_X = 96, DOG_JUMP_CX = 23;
 
 enum Phase : uint8_t { K_CAL, K_PLAY, K_FALL, K_FINISH, K_GOOD, K_LOSE, K_NOSENSOR };
 
@@ -489,19 +487,8 @@ void drawPlay() {
   }
 }
 
-void drawGood() {
-  uint32_t el = millis() - goodStart;
-  int k = el / 90;
-  gfxSprite(CATYARN2_bits, CATYARN2_W, CATYARN2_H, (el / 100) % CATYARN2_FRAMES, GOOD_CAT_X - CATYARN2_CX, FLOOR_Y - CATYARN2_H + 1);
-  celDogDraw(k, GOOD_DOG_X, FLOOR_Y);
-  u8g2.drawHLine(0, FLOOR_Y, 128);
-  drawSparkle(71 + 14 - (k & 3) * 3, FLOOR_Y - 30, k);
-  drawSparkle(71 - 16 + (k & 3) * 2, FLOOR_Y - 20, k + 2);
-  static const char* const P_STAR[] = {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..",
-                                       "..##.##..", ".##...##.", ".#.....#."};
-  int stars = fishGot >= 7 ? 3 : fishGot >= 4 ? 2 : 1, shown = min(stars, (int)(el / 500) + 1);   // stars by the fish collected
-  int x0 = 64 - (stars * 9 + (stars - 1) * 6) / 2;
-  for (int i = 0; i < shown; i++) gfxPic(P_STAR, 9, x0 + i * 15, 16);
+void drawGood() {                            // the shared celebration (celebrate.cpp; was the cat with the yarn ball + the dog)
+  celScene((millis() - goodStart) / CEL_FRAME_MS);
 }
 
 void setClock(uint32_t hz) {
