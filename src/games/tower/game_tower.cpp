@@ -274,10 +274,11 @@ void catStep(uint32_t dms) {
   }
 }
 
-// Goal line: where a book's top edge must reach (the win test in towerStands()); dots march towards the shelf,
-// drawn only where no book lies (books are outlines, the line must not show through them); while the tower
-// stands high enough it fills from the stool to the shelf like a fuse (the win countdown, WIN_REST_S)
-constexpr uint32_t GOAL_STEP_MS = 150;       // the dots move 1 px per step
+// Goal line: where a book's top edge must reach (the win test in towerStands()); a still, sparse dotted line
+// (user 2026-12-04: the marching dots were too busy), drawn only where no book lies (books are outlines, the line
+// must not show through them); while the tower stands high enough it fills from the stool to the shelf like a fuse
+// (the win countdown, WIN_REST_S), solid
+constexpr int GOAL_DOT = 6;                  // dot spacing of the idle line
 bool inBook(int px, int py) {
   for (int i = 0; i < world.nBody; i++) {
     const phys::Body& b = world.body[i];
@@ -287,11 +288,10 @@ bool inBook(int px, int py) {
   }
   return false;
 }
-void drawGoalLine(uint32_t now, int x0, int x1, int y) {
+void drawGoalLine(int x0, int x1, int y) {
   int fill = x0 - 1 + (int)((x1 - x0 + 1) * min(restFor / WIN_REST_S, 1.0f));
-  int shift = (now / GOAL_STEP_MS) % 4;
-  for (int x = x0; x <= x1; x++)
-    if ((x <= fill || (x - shift) % 4 == 0) && !inBook(x, y)) u8g2.drawPixel(x, y);
+  for (int x = x1; x >= x0; x--)                // dots anchored at the shelf end
+    if (((x1 - x) % (x <= fill ? 1 : GOAL_DOT)) == 0 && !inBook(x, y)) u8g2.drawPixel(x, y);
 }
 
 bool catBusy() { return who == W_CAT && (catAct == CA_DOWN || catAct == CA_IDLE || catAct == CA_BACK); }   // she takes the next book only standing
@@ -310,7 +310,7 @@ void drawScene(uint32_t now) {
   u8g2.drawLine(sx0 + 4, sy + 4, sx0 + 4, sy + 14);
   u8g2.drawLine(sx0 + 4, sy + 14, sx0 + 14, sy + 4);
   drawItem((sx0 + 128) / 2 + 2, sy);
-  if (phase == V_PLAY) drawGoalLine(now, tx0, sx0 - 2, sy);
+  if (phase == V_PLAY) drawGoalLine(tx0, sx0 - 2, sy);
   // the character that cannot reach the shelf (turns towards it)
   int frame = (now / 140) % DOGIDLE_FRAMES;
   int tossFrame = (int)(bookT * 1000.0f) / TOSS_MS;               // the dog takes the book and tosses it (the book in the hands is in the frames)
