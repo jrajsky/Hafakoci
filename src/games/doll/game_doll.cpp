@@ -1,5 +1,5 @@
 // Minigame "Doll" (Doll) - see game_doll.h. Toys, hiding places and the doll = Pixellab sprites (doll_items.h, doll_tall.h),
-// the cat and small things drawn by code, the dog = the small sprite DOGSMALLWALK.
+// the cat (intro only) and small things drawn by code, the dog = the small sprite DOGSMALLWALK.
 
 #include "games/doll/game_doll.h"
 #include <U8g2lib.h>
@@ -86,7 +86,7 @@ struct Spot { int16_t x; uint8_t kind; int8_t content; bool seen; };
 Spot spot[MAXS];
 Level L;
 Phase phase;
-int level, nSp, worldW, dollX, catX, cam;
+int level, nSp, worldW, dollX, giveSide = -1, cam;   // giveSide: the dog hands the toy over from the left (-1) / right (+1) of the doll
 int dogX, dogDir, walkPh;
 int order[MAXT], given, carried, openIdx, misses, starN, lastResult;
 int phT, tick, cryIn, playAt, playsLeft, shakeN;
@@ -152,10 +152,9 @@ void newGame(int lvl) {
   level = constrain(lvl, 0, PROG_LEVELS - 1);
   L = LEVELS[level];
   nSp = L.spots;
-  int pitch = level == 0 ? 30 : 36, gap = level == 0 ? 72 : 66, nl = nSp / 2;   // room for the dog and the cat between the hiding places and the doll
+  int pitch = level == 0 ? 30 : 36, gap = level == 0 ? 72 : 66, nl = nSp / 2;   // room for the dog between the hiding places and the doll on both sides
   worldW = max(128, nSp * pitch + gap);
   dollX = nl * pitch + gap / 2;               // doll centre
-  catX = dollX + 24;                          // left edge of the cat
   uint8_t kinds[K_N];
   for (int i = 0; i < K_N; i++) kinds[i] = i;
   for (int i = K_N - 1; i > 0; i--) { int j = random(i + 1); uint8_t t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
@@ -224,8 +223,9 @@ void finishGame(bool debug) {
 
 void startCarry() {
   phase = P_CARRY; phT = 0; playAt = -1;
-  int dist = abs(dollX - 26 - dogX);
-  if (playsLeft > 0 && dist > 40 && random(100) < 70) { playsLeft--; playAt = dogX + (dollX - 26 > dogX ? 1 : -1) * dist / 2; }
+  giveSide = dogX > dollX ? 1 : -1;          // hand it over from the side he comes from
+  int goal = dollX + giveSide * 26, dist = abs(goal - dogX);
+  if (playsLeft > 0 && dist > 40 && random(100) < 70) { playsLeft--; playAt = dogX + (goal > dogX ? 1 : -1) * dist / 2; }
 }
 
 void openSpot(int i) {
@@ -296,9 +296,9 @@ void stepGame(bool left, bool right, bool act, bool anyPress) {
       }
       break;
     case P_CARRY: {
-      int goal = dollX - 26, d = goal - dogX;
+      int goal = dollX + giveSide * 26, d = goal - dogX;
       if (playAt >= 0 && abs(playAt - dogX) <= SPEED) { phase = P_PLAY; phT = 0; playAt = -1; shakeN = 0; accPrevOk = false; walkPh = 0; break; }
-      if (abs(d) <= SPEED) { dogX = goal; dogDir = 1; walkPh = 0; phase = P_GIVE; phT = 0; soundPlay(SND_GIGGLE); }
+      if (abs(d) <= SPEED) { dogX = goal; dogDir = -giveSide; walkPh = 0; phase = P_GIVE; phT = 0; soundPlay(SND_GIGGLE); }
       else walk(d > 0 ? 1 : -1);
       break;
     }
@@ -418,10 +418,9 @@ void draw() {
   u8g2.drawHLine(0, FLOOR, 128);
   for (int i = 0; i < nSp; i++) drawSpot(spot[i], i == openIdx && phT > 2);
   int mood = phase == P_GIVE ? 2 : phase == P_PLAY ? 1 : 0;
-  pic(CAT, 16, catX - cam, FLOOR - 16);
   drawDoll(dollX - cam, FLOOR, mood, phase == P_GIVE ? phT : 99);
   if (phase == P_GIVE) {
-    blit(carried, dollX - cam - 19, FLOOR, false, true, true);
+    blit(carried, dollX - cam + giveSide * 19, FLOOR, false, true, true);
     pic(HEART, 6, dollX - 3 - cam, FLOOR - 46 - phT / 4);
   }
   if (mouseToy >= 0) {                       // the mouse runs with a toy on its back
