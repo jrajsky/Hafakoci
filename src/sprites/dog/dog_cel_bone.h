@@ -1,5 +1,5 @@
 #pragma once
-// DOGCELBONE: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/dog_cel_bone/frames_raw frames 0-15 (see assets/README.md)
+// DOGCELBONE: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/dog_cel_bone/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int DOGCELBONE_W = 108;

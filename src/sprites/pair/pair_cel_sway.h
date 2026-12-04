@@ -1,5 +1,5 @@
 #pragma once
-// PAIRCELSWAY: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/pair_cel_sway/frames_raw frames 0-15 (see assets/README.md)
+// PAIRCELSWAY: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/pair_cel_sway/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int PAIRCELSWAY_W = 69;

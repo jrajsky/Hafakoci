@@ -1,5 +1,5 @@
 #pragma once
-// PAIRCELLIFT: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/pair_cel_lift/frames_raw frames 0-15 (see assets/README.md)
+// PAIRCELLIFT: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/pair_cel_lift/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int PAIRCELLIFT_W = 73;

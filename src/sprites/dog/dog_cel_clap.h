@@ -1,5 +1,5 @@
 #pragma once
-// DOGCELCLAP: 12 frames, 1-bit XBM (lit = body), Kocicka v2 from Pixellab clip dog_clap_b frames 0-11 (see assets/README.md)
+// DOGCELCLAP: 12 frames, 1-bit XBM (lit = body), Pixellab from Pixellab clip dog_clap_b frames 0-11 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int DOGCELCLAP_W = 27;

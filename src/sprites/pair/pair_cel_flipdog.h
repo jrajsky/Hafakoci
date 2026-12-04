@@ -1,5 +1,5 @@
 #pragma once
-// PAIRCELFLIPDOG: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/pair_cel_flipdog/frames_raw frames 0-15 (see assets/README.md)
+// PAIRCELFLIPDOG: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/pair_cel_flipdog/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int PAIRCELFLIPDOG_W = 101;

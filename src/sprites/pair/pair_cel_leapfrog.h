@@ -1,5 +1,5 @@
 #pragma once
-// PAIRCELLEAPFROG: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/pair_cel_leapfrog/frames_raw frames 0-15 (see assets/README.md)
+// PAIRCELLEAPFROG: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/pair_cel_leapfrog/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int PAIRCELLEAPFROG_W = 81;

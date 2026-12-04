@@ -844,7 +844,7 @@ alternate fists), `dog_cel_clap.h` (`cel_clap_dog_b`), `dog_cel_hips.h` (`cel_hi
 dog charleston, cat pump / sway / twirl / hips / bow. Lesson (user, 2026-11-20): Pixellab front-view (`south`) poses are weak - prefer side views.
 Not redone yet: the title-screen logo still shows the old Kocicka.
 
-**Round 2026-12-04** (20 side-view clips, review artifact "Oslavné animace"; user kept 4, rejected the rest because they "do not look like celebrating at all" - calm gestures (clap at the chest, giggle, self-hug, pointing, stepping) read as idle play; next clips must be big unmistakable joy). Kept:
+**Round 2026-12-04** (20 side-view clips, review artifact "Celebration animations"; user kept 4, rejected the rest because they "do not look like celebrating at all" - calm gestures (clap at the chest, giggle, self-hug, pointing, stepping) read as idle play; next clips must be big unmistakable joy). Kept:
 | Header (prefix) | Clip | Frames, conversion | Use |
 |---|---|---|---|
 | `src/sprites/pair/pair_cel_cheer.h` PAIRCELCHEER 74x68, 16 fr | pixminimax job `e7cff274-716c-4eec-99f1-fab4e87ba368` (both throw their arms up and shake them) | first AND last frame pinned to `start_pair.png` (132x92: Kocicka `n_ballet` frame 0 mirrored on the left + Pejsek v1 `sad_idle` frame 0 on the right, 8 px apart, feet at y 86; in `assets/animations/pair_cel_cheer/`), 16 fr, 1 generation | `celPairDraw()` |

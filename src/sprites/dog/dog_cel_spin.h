@@ -1,5 +1,5 @@
 #pragma once
-// DOGCELSPIN: 16 frames, 1-bit XBM (lit = body), Kocicka v2 from assets/animations/dog_cel_spin/frames_raw frames 0-15 (see assets/README.md)
+// DOGCELSPIN: 16 frames, 1-bit XBM (lit = body), Pixellab from assets/animations/dog_cel_spin/frames_raw frames 0-15 (see assets/README.md)
 #include <Arduino.h>
 
 constexpr int DOGCELSPIN_W = 55;
